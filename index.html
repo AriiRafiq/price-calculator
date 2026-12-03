@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Price Calculator</title>
+  <style>
+    /* Reset & Mobile-First Base */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
+    }
+
+    /* Centered Mobile-Friendly Container */
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    .formula-badge {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 5px 12px;
+      max-width: 100%;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* Main Input Card */
+    .input-card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .prefix-symbol {
+      position: absolute;
+      left: 14px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    /* 18px (1.125rem) font-size prevents iOS Safari auto-zoom on focus */
+    .numeric-input {
+      width: 100%;
+      height: 48px;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #f8fafc;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .numeric-input.with-prefix {
+      padding-left: 30px;
+    }
+
+    .numeric-input::placeholder {
+      color: #475569;
+      opacity: 1;
+    }
+
+    .numeric-input::-webkit-input-placeholder {
+      color: #475569;
+      opacity: 1;
+    }
+
+    .numeric-input:focus {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+
+    /* Custom Touch-Friendly Range Slider (Months Only) */
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 2px;
+    }
+
+    input[type="range"].months-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: linear-gradient(to right, #10b981 0%, #334155 0%);
+      border-radius: 999px;
+      outline: none;
+      margin: 10px 0 4px;
+      cursor: pointer;
+    }
+
+    input[type="range"].months-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: #10b981;
+      border: 3px solid #f8fafc;
+      box-shadow: 0 2px 8px rgba(2, 6, 23, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"].months-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: #10b981;
+      border: 3px solid #f8fafc;
+      box-shadow: 0 2px 8px rgba(2, 6, 23, 0.5);
+      cursor: pointer;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .input-divider {
+      border: none;
+      height: 1px;
+      background-color: rgba(51, 65, 85, 0.6);
+      margin: 0;
+    }
+
+    /* Emerald Results KPI Card */
+    .results-card {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.08), rgba(30, 41, 59, 0.96));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .primary-metric {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .primary-metric-label {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+
+    .primary-metric-value {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #10b981;
+      word-break: break-word;
+    }
+
+    .results-divider {
+      border: none;
+      height: 1px;
+      background-color: rgba(51, 65, 85, 0.6);
+      margin: 0;
+    }
+
+    .sub-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      text-align: center;
+    }
+
+    .sub-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sub-metric-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
+    .sub-metric-value {
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .profit-value {
+      color: #f8fafc;
+    }
+
+    .markup-value {
+      color: #34d399;
+    }
+
+    @media (max-width: 340px) {
+      .primary-metric-value {
+        font-size: 32px;
+      }
+      .sub-metric-value {
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <!-- Header -->
+    <header class="header">
+      <h1>Price Calculator</h1>
+      <div class="formula-badge">Selling Price = Cost &times; (1 + 0.026 &times; Months)</div>
+    </header>
+
+    <!-- FIRST (TOP): Emerald Results KPI Card -->
+    <section class="results-card" aria-label="Live Calculation Results">
+      <div class="primary-metric">
+        <div class="primary-metric-label">Selling Price</div>
+        <div id="sellingPriceOutput" class="primary-metric-value">$0.00</div>
+      </div>
+
+      <hr class="results-divider" />
+
+      <div class="sub-metrics-grid">
+        <div class="sub-metric">
+          <div class="sub-metric-label">Total Profit</div>
+          <div id="totalProfitOutput" class="sub-metric-value profit-value">$0.00</div>
+        </div>
+        <div class="sub-metric">
+          <div class="sub-metric-label">Profit Markup</div>
+          <div id="profitMarkupOutput" class="sub-metric-value markup-value">0.0%</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECOND (BOTTOM): Main Input Card -->
+    <section class="input-card" aria-label="Calculator Inputs">
+      <!-- Input 1: Cost (No Slider, Empty with Faded 0 Placeholder) -->
+      <div class="input-group">
+        <label for="costInput" class="input-label">Cost</label>
+        <div class="input-wrapper">
+          <span class="prefix-symbol">$</span>
+          <input
+            id="costInput"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="any"
+            value=""
+            placeholder="0"
+            class="numeric-input with-prefix"
+          />
+        </div>
+      </div>
+
+      <hr class="input-divider" />
+
+      <!-- Input 2: Months (Synced Input + Slider, Empty with Faded 0 Placeholder) -->
+      <div class="input-group">
+        <label for="monthsInput" class="input-label">Months</label>
+        <div class="input-wrapper">
+          <input
+            id="monthsInput"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            value=""
+            placeholder="0"
+            class="numeric-input"
+          />
+        </div>
+
+        <div class="slider-block">
+          <input
+            id="monthsSlider"
+            type="range"
+            min="0"
+            max="36"
+            step="1"
+            value="0"
+            aria-label="Months slider"
+            class="months-slider"
+          />
+          <div class="slider-ticks">
+            <span>0 mos</span>
+            <span>36 mos</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const MONTHLY_RATE = 0.026;
+      const MAX_SLIDER_MONTHS = 36;
+
+      // DOM References
+      const costInput = document.getElementById('costInput');
+      const monthsInput = document.getElementById('monthsInput');
+      const monthsSlider = document.getElementById('monthsSlider');
+
+      const sellingPriceOutput = document.getElementById('sellingPriceOutput');
+      const totalProfitOutput = document.getElementById('totalProfitOutput');
+      const profitMarkupOutput = document.getElementById('profitMarkupOutput');
+
+      // Format number cleanly as USD with commas and 2 decimal places
+      function formatCurrency(amount) {
+        const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 0;
+        return '$' + safeAmount.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      // Safely parse Cost (empty or invalid treats as 0 without NaN)
+      function readCost() {
+        const raw = costInput.value.trim();
+        if (raw === '') return 0;
+        const parsed = parseFloat(raw);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      // Safely parse Months (empty or invalid treats as 0 without NaN)
+      function readMonths() {
+        const raw = monthsInput.value.trim();
+        if (raw === '') return 0;
+        const parsed = parseInt(raw, 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      // Paint emerald progress fill on the slider track
+      function updateSliderTrack(sliderValue) {
+        const pct = (sliderValue / MAX_SLIDER_MONTHS) * 100;
+        monthsSlider.style.background = `linear-gradient(to right, #10b981 ${pct}%, #334155 ${pct}%)`;
+      }
+
+      // Calculate and render Selling Price, Total Profit, and Profit Markup %
+      function recalculate() {
+        const cost = readCost();
+        const months = readMonths();
+
+        const sellingPrice = cost * (1 + MONTHLY_RATE * months);
+        const totalProfit = sellingPrice - cost;
+        const profitMarkupPct = (cost > 0 && months > 0) ? (MONTHLY_RATE * months * 100) : 0;
+
+        sellingPriceOutput.textContent = formatCurrency(sellingPrice);
+        totalProfitOutput.textContent = formatCurrency(totalProfit);
+        profitMarkupOutput.textContent = profitMarkupPct.toFixed(1) + '%';
+      }
+
+      // Cost input listener
+      costInput.addEventListener('input', recalculate);
+
+      // Months numeric input -> updates clamped slider (0..36) & recalculates
+      monthsInput.addEventListener('input', function () {
+        const months = readMonths();
+        const clamped = Math.min(MAX_SLIDER_MONTHS, Math.max(0, months));
+        monthsSlider.value = clamped;
+        updateSliderTrack(clamped);
+        recalculate();
+      });
+
+      // Months range slider -> sets numeric input above 0, clears back to empty at 0
+      monthsSlider.addEventListener('input', function () {
+        const val = parseInt(this.value, 10) || 0;
+        monthsInput.value = val > 0 ? String(val) : '';
+        updateSliderTrack(val);
+        recalculate();
+      });
+
+      // Initialize empty fields, 0% slider fill, and $0.00 KPI outputs
+      costInput.value = '';
+      monthsInput.value = '';
+      monthsSlider.value = '0';
+      updateSliderTrack(0);
+      recalculate();
+    })();
+  </script>
+</body>
+</html>
