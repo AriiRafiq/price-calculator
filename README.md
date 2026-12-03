@@ -6,15 +6,17 @@ Installable, offline-capable selling price calculator.
 Selling Price = Cost × (1 + rate × Months)      (default rate: 2.6% per month)
 ```
 
-Nothing is saved: everything clears when you refresh or reopen the app, including the theme choice (it then follows the device again).
+Nothing you enter is saved: the calculation, rate, currency and language all reset when you refresh or reopen the app.
+The one exception is the **light/dark theme**, which is remembered in `localStorage`.
 
 ## Features
 
 - Live selling price, total profit and markup; amounts are computed in exact minor units, so profit is always price − cost
 - Months field plus a 0–36 slider (type up to 1,200)
 - Optional **Payment plan** card with Advance and Monthly amounts
-- Top navbar with a settings menu (monthly rate, currency) in a slide-out sidebar and a dark/light mode toggle
-- Tap the price to copy it; Copy summary / Share contain only the selling price, plus Advance and Monthly when filled in; one-tap reset
+- Top navbar with a settings menu (monthly rate, currency) in a slide-out sidebar, a language menu (globe icon) and a dark/light mode toggle
+- **Kurdish Sorani (default, right-to-left) and English**; Latin digits are used in both so results match the input fields
+- Tap the price to copy it; Summary / Share contain only the selling price, plus Advance and Monthly when filled in; one-tap reset
 - Installable PWA with offline support, an in-app install button and an "update available" prompt
 - Light and dark themes (follows the device), reduced-motion support, screen-reader announcements
 
@@ -24,13 +26,20 @@ Nothing is saved: everything clears when you refresh or reopen the app, includin
 | --- | --- |
 | `index.html`, `styles.css` | Markup and styling |
 | `pricing.js` | Pure pricing logic (unit tested) |
-| `app.js` | UI behaviour (sidebar, theme toggle, copy/share) |
+| `i18n.js` | Translations (Kurdish Sorani, English) |
+| `app.js` | UI behaviour (sidebar, language menu, theme toggle, copy/share) |
 | `pwa.js` | Service worker registration, install button, update prompt, offline pill |
 | `sw.js` | Service worker (precache, offline) |
 | `manifest.webmanifest` | App manifest (icons, shortcut, screenshots) |
 | `icons/`, `screenshots/` | Generated from the SVG sources by `npm run assets` |
 | `scripts/stamp-version.js` | Stamps the service worker cache version |
 | `tests/` | Unit tests |
+
+## Adding or editing translations
+
+All UI text lives in `i18n.js`. Add a key to **both** `en` and `ckb`, then use it in `index.html` with
+`data-i18n="key"` (text) or `data-i18n-attrs="aria-label:key,title:key"` (attributes), or in JS with `t('key')`.
+`npm test` fails if the two languages drift apart or if the HTML references a missing key.
 
 ## Development
 

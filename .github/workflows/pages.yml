@@ -43,7 +43,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir _site
-          cp index.html styles.css pricing.js app.js pwa.js sw.js manifest.webmanifest _site/
+          cp index.html styles.css pricing.js i18n.js app.js pwa.js sw.js manifest.webmanifest _site/
           cp -r icons screenshots _site/
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ckb" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -15,18 +15,36 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Price Calc" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <!-- Navbar -->
   <nav class="navbar" aria-label="Top bar">
-    <button id="menuBtn" class="icon-btn" type="button" aria-label="Open settings menu"
+    <button id="menuBtn" class="icon-btn" type="button" data-i18n-attrs="aria-label:openSettings"
             aria-controls="sidebar" aria-expanded="false">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
-    <h1 class="navbar-title">Price Calculator</h1>
+    <h1 class="navbar-title" data-i18n="title">Price Calculator</h1>
     <div class="navbar-end">
-      <span id="offlinePill" class="pill" hidden>Offline</span>
+      <span id="offlinePill" class="pill" data-i18n="offline" hidden>Offline</span>
+      <div class="lang-wrap">
+        <button id="langBtn" class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false"
+                aria-controls="langMenu" data-i18n-attrs="aria-label:language,title:language">
+          <!-- globe -->
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
+        <div id="langMenu" class="menu" role="menu" hidden>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-lang="ckb" lang="ckb" dir="rtl">
+            <span>کوردی (سۆرانی)</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+          </button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-lang="en" lang="en" dir="ltr">
+            <span>English</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+          </button>
+        </div>
+      </div>
       <button id="themeBtn" class="icon-btn" type="button" aria-label="Switch to light mode">
         <!-- sun: shown in dark mode -->
         <svg id="iconSun" class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
@@ -38,18 +56,18 @@
 
   <!-- Sidebar -->
   <div id="backdrop" class="backdrop"></div>
-  <aside id="sidebar" class="sidebar" aria-label="Settings" inert>
+  <aside id="sidebar" class="sidebar" aria-labelledby="sidebarTitle" inert>
     <div class="sidebar-header">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <h2 id="sidebarTitle">Settings</h2>
-      <button id="closeMenuBtn" class="icon-btn" type="button" aria-label="Close settings">
+      <h2 id="sidebarTitle" data-i18n="settings">Settings</h2>
+      <button id="closeMenuBtn" class="icon-btn" type="button" data-i18n-attrs="aria-label:closeSettings">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
 
     <div class="sidebar-body">
       <div class="input-group">
-        <label for="rateInput" class="input-label">Monthly rate</label>
+        <label for="rateInput" class="input-label" data-i18n="monthlyRate">Monthly rate</label>
         <div class="input-wrapper">
           <input id="rateInput" type="number" inputmode="decimal" min="0" max="100" step="any"
                  value="2.6" placeholder="2.6" autocomplete="off"
@@ -57,47 +75,47 @@
                  class="numeric-input with-suffix" />
           <span class="suffix-symbol" aria-hidden="true">%</span>
         </div>
-        <p id="rateHint" class="hint">Percent added per month. Leave blank to use 2.6%.</p>
+        <p id="rateHint" class="hint" data-i18n="rateHint">Percent added per month. Leave blank to use 2.6%.</p>
       </div>
 
       <div class="input-group">
-        <label for="currencySelect" class="input-label">Currency</label>
+        <label for="currencySelect" class="input-label" data-i18n="currency">Currency</label>
         <select id="currencySelect" class="select-input" autocomplete="off"></select>
       </div>
 
-      <button id="installBtn" class="btn" type="button" hidden>Install app</button>
+      <button id="installBtn" class="btn" type="button" data-i18n="installApp" hidden>Install app</button>
     </div>
 
-    <p class="sidebar-footer">Nothing is saved. Everything clears when you refresh.</p>
+    <p class="sidebar-footer" data-i18n="footer">Only the light/dark theme is remembered. Everything else clears when you refresh.</p>
   </aside>
 
   <main class="app-container">
     <!-- Results -->
-    <section class="results-card" aria-label="Results">
+    <section class="results-card" aria-labelledby="sellingPriceLabel">
       <div class="primary-metric">
-        <div id="sellingPriceLabel" class="primary-metric-label">Selling Price</div>
-        <button id="sellingPriceBtn" class="primary-metric-value" type="button"
-                aria-labelledby="sellingPriceLabel sellingPriceBtn" title="Tap to copy">$0.00</button>
-        <div class="copy-hint">Tap the price to copy it</div>
+        <div id="sellingPriceLabel" class="primary-metric-label" data-i18n="sellingPrice">Selling Price</div>
+        <button id="sellingPriceBtn" class="primary-metric-value num" type="button"
+                aria-labelledby="sellingPriceLabel sellingPriceBtn" data-i18n-attrs="title:tapToCopy">$0.00</button>
+        <div class="copy-hint" data-i18n="tapToCopy">Tap the price to copy it</div>
       </div>
 
       <hr class="results-divider" />
 
       <div class="sub-metrics-grid">
         <div class="sub-metric">
-          <div class="sub-metric-label">Total Profit</div>
-          <div id="totalProfitOutput" class="sub-metric-value">$0.00</div>
+          <div class="sub-metric-label" data-i18n="totalProfit">Total Profit</div>
+          <div id="totalProfitOutput" class="sub-metric-value num">$0.00</div>
         </div>
         <div class="sub-metric">
-          <div class="sub-metric-label">Profit Markup</div>
-          <div id="profitMarkupOutput" class="sub-metric-value markup-value">0.0%</div>
+          <div class="sub-metric-label" data-i18n="profitMarkup">Profit Markup</div>
+          <div id="profitMarkupOutput" class="sub-metric-value markup-value num">0.0%</div>
         </div>
       </div>
 
       <div class="actions">
-        <button id="copyBtn" class="btn" type="button">Copy summary</button>
-        <button id="shareBtn" class="btn" type="button" hidden>Share</button>
-        <button id="resetBtn" class="btn" type="button">Reset</button>
+        <button id="copyBtn" class="btn" type="button" data-i18n="summaryBtn" data-i18n-attrs="aria-label:copySummary">Summary</button>
+        <button id="shareBtn" class="btn" type="button" data-i18n="share" hidden>Share</button>
+        <button id="resetBtn" class="btn" type="button" data-i18n="reset">Reset</button>
       </div>
 
       <!-- Screen-reader announcement, updated after typing pauses -->
@@ -105,16 +123,16 @@
     </section>
 
     <!-- Inputs -->
-    <section class="input-card" aria-label="Calculator inputs">
+    <section class="input-card">
       <div class="input-group">
-        <label for="costInput" class="input-label">Cost</label>
+        <label for="costInput" class="input-label" data-i18n="cost">Cost</label>
         <div class="input-wrapper">
           <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
           <input id="costInput" type="number" inputmode="decimal" min="0" step="any"
                  value="" placeholder="0" autocomplete="off"
                  aria-describedby="costNote"
                  class="numeric-input with-prefix with-clear" />
-          <button id="clearCost" class="clear-btn" type="button" aria-label="Clear cost" hidden>&times;</button>
+          <button id="clearCost" class="clear-btn" type="button" data-i18n-attrs="aria-label:clearCost" hidden>&times;</button>
         </div>
         <p id="costNote" class="field-note" hidden></p>
       </div>
@@ -122,7 +140,7 @@
       <hr class="input-divider" />
 
       <div class="input-group">
-        <label for="monthsInput" class="input-label">Months</label>
+        <label for="monthsInput" class="input-label" data-i18n="months">Months</label>
         <div class="input-wrapper">
           <input id="monthsInput" type="number" inputmode="numeric" min="0" max="1200" step="1"
                  value="" placeholder="0" autocomplete="off"
@@ -133,26 +151,26 @@
 
         <div class="slider-block">
           <input id="monthsSlider" type="range" min="0" max="36" step="1" value="0"
-                 aria-label="Months slider" aria-controls="monthsInput"
+                 data-i18n-attrs="aria-label:monthsSlider" aria-controls="monthsInput"
                  class="months-slider" />
           <div class="slider-ticks" aria-hidden="true">
-            <span>0 mos</span>
-            <span>36 mos</span>
+            <span data-i18n="tickMin">0 mos</span>
+            <span data-i18n="tickMax">36 mos</span>
           </div>
         </div>
-        <p id="monthsHint" class="hint">The slider covers 0&ndash;36 months. Type any value up to 1,200.</p>
+        <p id="monthsHint" class="hint" data-i18n="sliderHint">The slider covers 0–36 months. Type any value up to 1,200.</p>
       </div>
     </section>
 
     <!-- Optional payment plan -->
     <section class="input-card" aria-labelledby="planTitle">
       <div class="card-title">
-        <h2 id="planTitle">Payment plan</h2>
-        <span>Optional</span>
+        <h2 id="planTitle" data-i18n="planTitle">Payment plan</h2>
+        <span data-i18n="optional">Optional</span>
       </div>
 
       <div class="input-group">
-        <label for="advanceInput" class="input-label">Advance</label>
+        <label for="advanceInput" class="input-label" data-i18n="advance">Advance</label>
         <div class="input-wrapper">
           <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
           <input id="advanceInput" type="number" inputmode="decimal" min="0" step="any"
@@ -163,7 +181,7 @@
       </div>
 
       <div class="input-group">
-        <label for="monthlyInput" class="input-label">Monthly</label>
+        <label for="monthlyInput" class="input-label" data-i18n="monthly">Monthly</label>
         <div class="input-wrapper">
           <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
           <input id="monthlyInput" type="number" inputmode="decimal" min="0" step="any"
@@ -178,12 +196,13 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <div id="updateBar" class="update-bar" role="alert" hidden>
-    <span>A new version is available.</span>
-    <button id="updateBtn" class="btn btn-primary btn-pill" type="button">Reload</button>
-    <button id="updateDismiss" class="btn btn-pill" type="button" aria-label="Dismiss">Later</button>
+    <span data-i18n="updateAvailable">A new version is available.</span>
+    <button id="updateBtn" class="btn btn-primary btn-pill" type="button" data-i18n="reload">Reload</button>
+    <button id="updateDismiss" class="btn btn-pill" type="button" data-i18n="later">Later</button>
   </div>
 
   <script src="pricing.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
   <script src="pwa.js"></script>
 </body>

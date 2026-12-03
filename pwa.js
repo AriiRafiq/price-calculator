@@ -2,7 +2,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const toast = (msg) => window.PriceApp && window.PriceApp.toast(msg);
+  const toast = (key) => window.PriceApp && window.PriceApp.toast(window.PriceApp.t(key));
 
   // ---------- Offline indicator ----------
   const offlinePill = $('offlinePill');
@@ -31,7 +31,7 @@
 
   window.addEventListener('appinstalled', () => {
     installBtn.hidden = true;
-    toast('App installed');
+    toast('appInstalled');
   });
 
   // ---------- Service worker + update prompt ----------
@@ -69,7 +69,7 @@
           if (worker.state === 'installed' && navigator.serviceWorker.controller) {
             showUpdate(worker);
           } else if (worker.state === 'activated' && !hadController) {
-            toast('Ready to work offline');
+            toast('readyOffline');
           }
         });
       });

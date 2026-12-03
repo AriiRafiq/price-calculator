@@ -9,6 +9,7 @@ const ASSETS = [
   './index.html',
   './styles.css',
   './pricing.js',
+  './i18n.js',
   './app.js',
   './pwa.js',
   './manifest.webmanifest',
