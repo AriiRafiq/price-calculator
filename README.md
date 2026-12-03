@@ -12,12 +12,15 @@ The only things remembered (in `localStorage`) are your **light/dark theme** and
 ## Features
 
 - Live selling price, total profit and markup; amounts are computed in exact minor units, so profit is always price − cost
-- Months field plus a 0–36 slider (type up to 1,200) and one-tap month chips (3, 6, 12, 18, 24, 36)
+- Months field plus a 0–36 slider (type up to 1,200)
 - Amount fields are text inputs that accept Kurdish/Arabic/Persian digits (٠١٢٣…) and separators and convert them to plain digits as you type (number fields would reject them)
-- Optional **Payment plan** card with Advance and Monthly amounts, plus a tap-to-fill suggested monthly instalment ((selling price − advance) ÷ months)
+- **Payment Plan** card with four linked fields: Selling Price, Profit Markup, Advance, Monthly
+  - Selling Price and Profit Markup start as the result and can be edited. Editing either updates the results card and the Months field/slider (markup % = rate % × months, so a typed price or markup implies a number of months)
+  - Advance and Monthly are filled in automatically (`price = advance + monthly × months`). Edit Advance and Monthly follows; edit Monthly and Advance becomes the remainder. Whichever you typed last is kept when the price or months change
+  - Nothing you type into Advance or Monthly changes the Selling Price
 - Top navbar with a settings menu (monthly rate) in a slide-out sidebar, a language menu (globe icon) and a dark/light mode toggle
 - **Kurdish Sorani (default, right-to-left) and English** (your choice is remembered); Latin digits are used in both so results match the input fields
-- Tap the price to copy it; Summary / Share contain only the selling price, plus Advance and Monthly when filled in; one-tap reset with Undo
+- Tap the price to copy it; Summary / Share contain only the selling price, plus Advance (when above zero) and Monthly; one-tap reset with Undo
 - Installable PWA with offline support, an in-app install button and an "update available" prompt
 - Light and dark themes (follows the device), reduced-motion support, screen-reader announcements
 

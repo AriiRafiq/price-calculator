@@ -57,7 +57,6 @@ const server = http.createServer((req, res) => {
     await p.fill('#monthsInput', '12');
     await p.dispatchEvent('#monthsInput', 'input');
     await p.fill('#advanceInput', '200');
-    await p.fill('#monthlyInput', '95.50');
     await p.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
     await p.screenshot({ path: path.join(root, 'screenshots', out) });
     console.log('screenshots/' + out);

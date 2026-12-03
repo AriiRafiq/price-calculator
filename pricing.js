@@ -90,15 +90,48 @@
   }
 
   /**
-   * A suggested monthly instalment: (selling price − advance) ÷ months, rounded to the minor unit.
-   * Returns null when there is nothing sensible to suggest (no months, no price, advance covers it all).
+   * Months implied by a profit markup: markup% = rate% × months, so months = markup% ÷ rate%.
+   * Fractional on purpose (e.g. 10% at 2.6% → 3.846 months) so the typed markup / price is
+   * reproduced exactly. Returns null when the rate is 0 (nothing to derive).
    */
-  function suggestMonthly(input) {
-    const months = Math.floor(input.months || 0);
-    const selling = input.sellingPrice || 0;
-    const advance = Math.max(0, input.advance || 0);
-    if (months <= 0 || selling <= 0 || advance >= selling) return null;
-    return roundMoney((selling - advance) / months, input.decimals);
+  function monthsForMarkup(markupPct, ratePct) {
+    if (!(ratePct > 0)) return null;
+    return Math.min(MAX_MONTHS, Math.max(0, markupPct / ratePct));
+  }
+
+  /** Markup % of `price` over `cost`; null when there is no cost. Never negative. */
+  function markupForPrice(cost, price) {
+    if (!(cost > 0)) return null;
+    return Math.max(0, ((price - cost) / cost) * 100);
+  }
+
+  /**
+   * Keeps Advance and Monthly consistent with the selling price:  price = advance + monthly × months.
+   * `anchor` says which of the two the person typed last and therefore must be kept:
+   *   'monthly'  → monthly stays, advance is whatever is left (price − monthly × months)
+   *   otherwise  → advance stays (blank = 0), monthly = (price − advance) ÷ months
+   * advance / monthly are numbers or null (blank). Returns { advance, monthly, anchor }.
+   */
+  function planAmounts(input) {
+    const decimals = input.decimals;
+    const months = Math.max(0, Math.floor(input.months || 0));
+    const price = input.price || 0;
+    const advance = input.advance === undefined ? null : input.advance;
+    const monthly = input.monthly === undefined ? null : input.monthly;
+    const anchor = input.anchor || null;
+
+    if (months <= 0 || price <= 0) return { advance, monthly: null, anchor };
+
+    if (anchor === 'monthly' && monthly !== null) {
+      const rest = price - monthly * months;
+      if (rest >= 0) return { advance: roundMoney(rest, decimals), monthly, anchor };
+      // The typed monthly alone would exceed the price: fall back to an even split.
+      return { advance: null, monthly: roundMoney(price / months, decimals), anchor: null };
+    }
+
+    const paidUpFront = advance === null ? 0 : advance;
+    if (paidUpFront >= price) return { advance, monthly: 0, anchor };
+    return { advance, monthly: roundMoney((price - paidUpFront) / months, decimals), anchor };
   }
 
   /**
@@ -109,7 +142,7 @@
   function calculate(input) {
     const ratePct = input.ratePct === undefined ? DEFAULT_RATE_PCT : input.ratePct;
     const decimals = input.decimals === undefined ? 2 : input.decimals;
-    const months = Math.max(0, Math.floor(input.months || 0));
+    const months = Math.max(0, Number(input.months) || 0); // may be fractional (see monthsForMarkup)
     const cost = Math.max(0, input.cost || 0);
 
     const scale = Math.pow(10, decimals);
@@ -131,6 +164,7 @@
 
   return {
     DEFAULT_RATE_PCT, MAX_COST, MAX_MONTHS, MAX_RATE_PCT,
-    roundHalfUp, roundMoney, cleanNumberText, parseNumber, suggestMonthly, parseCost, parseMonths, parseRate, calculate,
+    roundHalfUp, roundMoney, cleanNumberText, parseNumber,
+    monthsForMarkup, markupForPrice, planAmounts, parseCost, parseMonths, parseRate, calculate,
   };
 });

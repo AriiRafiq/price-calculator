@@ -142,15 +142,6 @@
         </div>
         <p id="monthsNote" class="field-note" hidden></p>
 
-        <div id="monthChips" class="chips" role="group" data-i18n-attrs="aria-label:quickMonths">
-          <button type="button" class="chip" data-months="3">3</button>
-          <button type="button" class="chip" data-months="6">6</button>
-          <button type="button" class="chip" data-months="12">12</button>
-          <button type="button" class="chip" data-months="18">18</button>
-          <button type="button" class="chip" data-months="24">24</button>
-          <button type="button" class="chip" data-months="36">36</button>
-        </div>
-
         <div class="slider-block">
           <input id="monthsSlider" type="range" min="0" max="36" step="1" value="0"
                  data-i18n-attrs="aria-label:monthsSlider" aria-controls="monthsInput"
@@ -164,20 +155,39 @@
       </div>
     </section>
 
-    <!-- Optional payment plan -->
+    <!-- Payment plan: four linked fields -->
     <section class="input-card" aria-labelledby="planTitle">
       <div class="card-title">
-        <h2 id="planTitle" data-i18n="planTitle">Payment plan</h2>
-        <span data-i18n="optional">Optional</span>
+        <h2 id="planTitle" data-i18n="planTitle">Payment Plan</h2>
+      </div>
+      <p id="planHint" class="hint" data-i18n="planHint">Edit any field and the others update to match.</p>
+
+      <div class="input-group">
+        <label for="planPriceInput" class="input-label" data-i18n="sellingPrice">Selling Price</label>
+        <div class="input-wrapper">
+          <span class="prefix-symbol" aria-hidden="true">$</span>
+          <input id="planPriceInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="decimal" value="" placeholder="0"
+                 aria-describedby="planPriceNote" class="numeric-input with-prefix" />
+        </div>
+        <p id="planPriceNote" class="field-note" hidden></p>
+      </div>
+
+      <div class="input-group">
+        <label for="planMarkupInput" class="input-label" data-i18n="profitMarkup">Profit Markup</label>
+        <div class="input-wrapper">
+          <input id="planMarkupInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="decimal" value="" placeholder="0"
+                 aria-describedby="planMarkupNote" class="numeric-input with-suffix" />
+          <span class="suffix-symbol" aria-hidden="true">%</span>
+        </div>
+        <p id="planMarkupNote" class="field-note" hidden></p>
       </div>
 
       <div class="input-group">
         <label for="advanceInput" class="input-label" data-i18n="advance">Advance</label>
         <div class="input-wrapper">
           <span class="prefix-symbol" aria-hidden="true">$</span>
-          <input id="advanceInput" type="text" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
-                 value="" placeholder="0" autocomplete="off" aria-describedby="advanceNote"
-                 class="numeric-input with-prefix" />
+          <input id="advanceInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="decimal" value="" placeholder="0"
+                 aria-describedby="advanceNote" class="numeric-input with-prefix" />
         </div>
         <p id="advanceNote" class="field-note" hidden></p>
       </div>
@@ -186,12 +196,10 @@
         <label for="monthlyInput" class="input-label" data-i18n="monthly">Monthly</label>
         <div class="input-wrapper">
           <span class="prefix-symbol" aria-hidden="true">$</span>
-          <input id="monthlyInput" type="text" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
-                 value="" placeholder="0" autocomplete="off" aria-describedby="monthlyNote"
-                 class="numeric-input with-prefix" />
+          <input id="monthlyInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="decimal" value="" placeholder="0"
+                 aria-describedby="monthlyNote" class="numeric-input with-prefix" />
         </div>
         <p id="monthlyNote" class="field-note" hidden></p>
-        <button id="suggestMonthly" class="chip chip-suggest num" type="button" data-i18n-attrs="title:suggestedUse" hidden></button>
       </div>
     </section>
   </main>

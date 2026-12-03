@@ -23,7 +23,8 @@
     langBtn: $('langBtn'), langMenu: $('langMenu'),
     copy: $('copyBtn'), share: $('shareBtn'), reset: $('resetBtn'),
     toast: $('toast'), toastText: $('toastText'), toastAction: $('toastAction'),
-    chips: [...document.querySelectorAll('#monthChips .chip')], suggest: $('suggestMonthly'),
+    planPrice: $('planPriceInput'), planMarkup: $('planMarkupInput'),
+    planPriceNote: $('planPriceNote'), planMarkupNote: $('planMarkupNote'),
   };
 
   // ---------- Language ----------
@@ -99,6 +100,18 @@
   let last = null;
   let srTimer;
 
+  // Payment Plan state.
+  //  overrideMonths: exact (possibly fractional) months implied by a typed Selling Price / Profit
+  //                  Markup. It keeps the typed number exact; the Months field shows it rounded.
+  //                  null → the Months field is the source of truth.
+  //  anchor:         which of Advance / Monthly the person typed last ('advance' | 'monthly' | null).
+  let overrideMonths = null;
+  let anchor = null;
+
+  // 1130 → "1130", 333.333 → "333.33": plain numbers that parse back cleanly (no grouping)
+  const plain = (n) => String(Number(n.toFixed(decimals)));
+  const plainOrBlank = (n) => (n > 0 ? plain(n) : '');
+
   function setNote(node, input, message) {
     node.hidden = !message;
     node.textContent = message || '';
@@ -112,45 +125,58 @@
     return input.value.trim() === '' ? null : P.roundMoney(parsed.value, decimals);
   }
 
-  // The shared / copied summary holds only these lines (advance and monthly only when filled in).
+  // The shared / copied summary holds only these lines (advance and monthly only when above zero).
   function summaryText() {
     const lines = [`${t('lineSelling')}: ${fmt.format(last.r.sellingPrice)}`];
-    if (last.advance !== null) lines.push(`${t('lineAdvance')}: ${fmt.format(last.advance)}`);
-    if (last.monthly !== null) lines.push(`${t('lineMonthly')}: ${fmt.format(last.monthly)}`);
+    if (last.advance !== null && last.advance > 0) lines.push(`${t('lineAdvance')}: ${fmt.format(last.advance)}`);
+    if (last.monthly !== null && last.monthly > 0) lines.push(`${t('lineMonthly')}: ${fmt.format(last.monthly)}`);
     return lines.join('\n');
   }
 
-  function recalculate() {
+  /**
+   * Recompute everything from the inputs and refresh the display.
+   * `source` is the field the person is typing in (if any). It is never overwritten while they type;
+   * every other dependent field is rewritten. On blur this runs with source = null to tidy it all up.
+   */
+  function recalculate(source) {
     const cost = P.parseCost(el.cost.value);
-    const months = P.parseMonths(el.months.value);
+    const monthsField = P.parseMonths(el.months.value);
     const rate = P.parseRate(el.rate.value);
+    const months = overrideMonths !== null ? overrideMonths : monthsField.value; // exact, used for pricing
+    const installments = monthsField.value;                                        // whole months shown
 
     setNote(el.costNote, el.cost, cost.clamped ? t('cappedAt', { max: fmt.format(P.MAX_COST) }) : '');
-    setNote(el.monthsNote, el.months, months.clamped ? t('cappedMonths', { max: P.MAX_MONTHS.toLocaleString('en-US') }) : '');
+    setNote(el.monthsNote, el.months, monthsField.clamped ? t('cappedMonths', { max: P.MAX_MONTHS.toLocaleString('en-US') }) : '');
     el.rate.setAttribute('aria-invalid', rate.clamped ? 'true' : 'false');
+    if (source !== el.planPrice) setNote(el.planPriceNote, el.planPrice, '');
+    if (source !== el.planMarkup) setNote(el.planMarkupNote, el.planMarkup, '');
 
-    const r = P.calculate({ cost: cost.value, months: months.value, ratePct: rate.value, decimals });
+    const r = P.calculate({ cost: cost.value, months, ratePct: rate.value, decimals });
+
+    // Selling Price and Profit Markup mirror the result
+    if (source !== el.planPrice) el.planPrice.value = plainOrBlank(r.sellingPrice);
+    if (source !== el.planMarkup) el.planMarkup.value = plainOrBlank(Number(r.markupPct.toFixed(2)));
+
+    // Advance and Monthly: keep  price = advance + monthly × months
+    const advanceIn = readOptionalAmount(el.advance, el.advanceNote);
+    const monthlyIn = readOptionalAmount(el.monthly, el.monthlyNote);
+    if (source === el.advance) anchor = advanceIn === null ? null : 'advance';
+    if (source === el.monthly) anchor = monthlyIn === null ? null : 'monthly';
+    const wasMonthlyAnchor = anchor === 'monthly';
+    const plan = P.planAmounts({ price: r.sellingPrice, months: installments, advance: advanceIn, monthly: monthlyIn, anchor, decimals });
+    anchor = plan.anchor;
+    if (plan.anchor === 'monthly') {
+      if (source !== el.advance) el.advance.value = plan.advance === null ? '' : plain(plan.advance);
+    } else {
+      if (source !== el.monthly) el.monthly.value = plan.monthly === null ? '' : plain(plan.monthly);
+      if (wasMonthlyAnchor && source !== el.advance) el.advance.value = plan.advance === null ? '' : plain(plan.advance);
+    }
+
     last = {
       r,
       advance: readOptionalAmount(el.advance, el.advanceNote),
       monthly: readOptionalAmount(el.monthly, el.monthlyNote),
     };
-
-    el.chips.forEach((chip) => {
-      const n = Number(chip.dataset.months);
-      chip.setAttribute('aria-label', t('monthOther', { n }));
-      chip.setAttribute('aria-pressed', String(months.value === n));
-    });
-
-    // Suggested monthly instalment, offered only while Monthly is empty
-    const suggestion = last.monthly === null
-      ? P.suggestMonthly({ sellingPrice: r.sellingPrice, advance: last.advance || 0, months: months.value, decimals })
-      : null;
-    el.suggest.hidden = suggestion === null;
-    if (suggestion !== null) {
-      el.suggest.dataset.amount = String(suggestion);
-      el.suggest.textContent = t('suggestedMonthly', { amount: fmt.format(suggestion) });
-    }
 
     el.price.textContent = fmt.format(r.sellingPrice);
     el.profit.textContent = fmt.format(r.profit);
@@ -187,46 +213,78 @@
     try { input.setSelectionRange(pos, pos); } catch (e) { /* not supported */ }
   }
 
-  [el.cost, el.rate, el.advance, el.monthly].forEach((input) => {
-    input.addEventListener('input', () => { sanitize(input, false); recalculate(); });
+  // Cost and rate keep any typed price/markup (the markup % stays, the price follows the cost)
+  [el.cost, el.rate].forEach((input) => {
+    input.addEventListener('input', () => { sanitize(input, false); recalculate(input); });
   });
 
-  // Enter closes the on-screen keyboard
-  [el.cost, el.months, el.rate, el.advance, el.monthly].forEach((input) => {
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
-  });
+  el.advance.addEventListener('input', () => { sanitize(el.advance, false); recalculate(el.advance); });
+  el.monthly.addEventListener('input', () => { sanitize(el.monthly, false); recalculate(el.monthly); });
 
+  // Typing months (or using the slider) takes over from any typed price/markup
   el.months.addEventListener('input', () => {
     sanitize(el.months, true);
+    overrideMonths = null;
     syncSlider(P.parseMonths(el.months.value).value);
-    recalculate();
-  });
-
-  el.chips.forEach((chip) => chip.addEventListener('click', () => {
-    const n = Number(chip.dataset.months);
-    el.months.value = String(n);
-    syncSlider(n);
-    haptic(8);
-    recalculate();
-  }));
-
-  el.suggest.addEventListener('click', () => {
-    el.monthly.value = el.suggest.dataset.amount;
-    haptic(8);
-    recalculate();
+    recalculate(el.months);
   });
 
   el.slider.addEventListener('input', () => {
     const v = parseInt(el.slider.value, 10) || 0;
+    overrideMonths = null;
     el.months.value = v > 0 ? String(v) : '';
     syncSlider(v);
     haptic(5);
-    recalculate();
+    recalculate(el.slider);
+  });
+
+  // Selling Price / Profit Markup: edit them and the months, results and other fields follow.
+  // markup% = rate% × months, so a typed markup (or price) implies a number of months.
+  function adoptMonths(exact) {
+    overrideMonths = exact;
+    const whole = exact > 0 ? Math.min(P.MAX_MONTHS, Math.max(1, Math.round(exact))) : 0;
+    el.months.value = whole > 0 ? String(whole) : '';
+    syncSlider(whole);
+  }
+
+  function editPriceOrMarkup(input, note, toMarkup) {
+    sanitize(input, false);
+    if (input.value.trim() === '') return; // wait for a number; it is tidied on blur
+    const cost = P.parseCost(el.cost.value).value;
+    const ratePct = P.parseRate(el.rate.value).value;
+    let problem = '';
+    if (!(cost > 0)) problem = t('needCost');
+    else if (!(ratePct > 0)) problem = t('needRate');
+    else {
+      const typed = P.parseNumber(input.value, { max: P.MAX_COST * 1000 }).value;
+      const markupPct = toMarkup(typed, cost);
+      const months = P.monthsForMarkup(markupPct, ratePct);
+      adoptMonths(months);
+    }
+    recalculate(input);
+    if (problem) setNote(note, input, problem);
+  }
+
+  el.planPrice.addEventListener('input', () => {
+    editPriceOrMarkup(el.planPrice, el.planPriceNote, (price, cost) => P.markupForPrice(cost, P.roundMoney(price, decimals)));
+  });
+  el.planMarkup.addEventListener('input', () => {
+    editPriceOrMarkup(el.planMarkup, el.planMarkupNote, (markup) => markup);
+  });
+
+  // Leaving a plan field tidies every field back to its canonical value
+  [el.planPrice, el.planMarkup, el.advance, el.monthly].forEach((input) => {
+    input.addEventListener('blur', () => recalculate(null));
+  });
+
+  // Enter closes the on-screen keyboard
+  [el.cost, el.months, el.rate, el.planPrice, el.planMarkup, el.advance, el.monthly].forEach((input) => {
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
   });
 
   el.clearCost.addEventListener('click', () => {
     el.cost.value = '';
-    recalculate();
+    recalculate(null);
     el.cost.focus();
   });
 
@@ -252,8 +310,8 @@
 
   el.reset.addEventListener('click', () => {
     const fields = [el.cost, el.months, el.advance, el.monthly];
-    const snapshot = fields.map((f) => f.value);
-    const hadData = snapshot.some((v) => v !== '');
+    const snapshot = { values: fields.map((f) => f.value), overrideMonths, anchor };
+    const hadData = snapshot.values.some((v) => v !== '');
     clearCalculation();
     haptic(15);
     el.cost.focus();
@@ -261,9 +319,11 @@
     toast(t('cleared'), {
       label: t('undo'),
       run: () => {
-        fields.forEach((f, i) => { f.value = snapshot[i]; });
+        fields.forEach((f, i) => { f.value = snapshot.values[i]; });
+        overrideMonths = snapshot.overrideMonths;
+        anchor = snapshot.anchor;
         syncSlider(P.parseMonths(el.months.value).value);
-        recalculate();
+        recalculate(null);
       },
     });
   });
@@ -322,7 +382,7 @@
     renderMenuLabel();
     renderTheme();
     renderLangMenu();
-    recalculate();
+    recalculate(null);
   }
 
   el.langBtn.addEventListener('click', () => setLangMenu(!langMenuOpen));
@@ -416,8 +476,10 @@
     el.months.value = '';
     el.advance.value = '';
     el.monthly.value = '';
+    overrideMonths = null;
+    anchor = null;
     syncSlider(0);
-    recalculate();
+    recalculate(null);
   }
 
   function resetAll() {
