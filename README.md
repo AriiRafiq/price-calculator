@@ -6,14 +6,15 @@ Installable, offline-capable selling price calculator.
 Selling Price = Cost × (1 + rate × Months)      (default rate: 2.6% per month)
 ```
 
-Nothing is saved: everything clears when you refresh or reopen the app.
+Nothing is saved: everything clears when you refresh or reopen the app, including the theme choice (it then follows the device again).
 
 ## Features
 
 - Live selling price, total profit and markup; amounts are computed in exact minor units, so profit is always price − cost
 - Months field plus a 0–36 slider (type up to 1,200)
-- Editable monthly rate and currency (Settings)
-- Tap the price to copy it, copy or share a full summary, one-tap reset
+- Optional **Payment plan** card with Advance and Monthly amounts
+- Top navbar with a settings menu (monthly rate, currency) in a slide-out sidebar and a dark/light mode toggle
+- Tap the price to copy it; Copy summary / Share contain only the selling price, plus Advance and Monthly when filled in; one-tap reset
 - Installable PWA with offline support, an in-app install button and an "update available" prompt
 - Light and dark themes (follows the device), reduced-motion support, screen-reader announcements
 
@@ -23,7 +24,7 @@ Nothing is saved: everything clears when you refresh or reopen the app.
 | --- | --- |
 | `index.html`, `styles.css` | Markup and styling |
 | `pricing.js` | Pure pricing logic (unit tested) |
-| `app.js` | UI behaviour |
+| `app.js` | UI behaviour (sidebar, theme toggle, copy/share) |
 | `pwa.js` | Service worker registration, install button, update prompt, offline pill |
 | `sw.js` | Service worker (precache, offline) |
 | `manifest.webmanifest` | App manifest (icons, shortcut, screenshots) |

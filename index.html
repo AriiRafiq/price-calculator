@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Price Calculator</title>
   <meta name="description" content="Selling price calculator: Cost × (1 + rate × Months)" />
-  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f1f5f9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1e293b" />
   <meta name="color-scheme" content="dark light" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
@@ -19,16 +18,60 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="app-container">
-    <header class="header">
-      <h1>Price Calculator</h1>
-      <div id="formulaBadge" class="formula-badge">Selling Price = Cost &times; (1 + 0.026 &times; Months)</div>
-      <div class="header-status">
-        <span id="offlinePill" class="pill" hidden>Offline</span>
-        <button id="installBtn" class="btn btn-pill" type="button" hidden>Install app</button>
-      </div>
-    </header>
+  <!-- Navbar -->
+  <nav class="navbar" aria-label="Top bar">
+    <button id="menuBtn" class="icon-btn" type="button" aria-label="Open settings menu"
+            aria-controls="sidebar" aria-expanded="false">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <h1 class="navbar-title">Price Calculator</h1>
+    <div class="navbar-end">
+      <span id="offlinePill" class="pill" hidden>Offline</span>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Switch to light mode">
+        <!-- sun: shown in dark mode -->
+        <svg id="iconSun" class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <!-- moon: shown in light mode -->
+        <svg id="iconMoon" class="icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </nav>
 
+  <!-- Sidebar -->
+  <div id="backdrop" class="backdrop"></div>
+  <aside id="sidebar" class="sidebar" aria-label="Settings" inert>
+    <div class="sidebar-header">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <h2 id="sidebarTitle">Settings</h2>
+      <button id="closeMenuBtn" class="icon-btn" type="button" aria-label="Close settings">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="sidebar-body">
+      <div class="input-group">
+        <label for="rateInput" class="input-label">Monthly rate</label>
+        <div class="input-wrapper">
+          <input id="rateInput" type="number" inputmode="decimal" min="0" max="100" step="any"
+                 value="2.6" placeholder="2.6" autocomplete="off"
+                 aria-describedby="rateHint"
+                 class="numeric-input with-suffix" />
+          <span class="suffix-symbol" aria-hidden="true">%</span>
+        </div>
+        <p id="rateHint" class="hint">Percent added per month. Leave blank to use 2.6%.</p>
+      </div>
+
+      <div class="input-group">
+        <label for="currencySelect" class="input-label">Currency</label>
+        <select id="currencySelect" class="select-input" autocomplete="off"></select>
+      </div>
+
+      <button id="installBtn" class="btn" type="button" hidden>Install app</button>
+    </div>
+
+    <p class="sidebar-footer">Nothing is saved. Everything clears when you refresh.</p>
+  </aside>
+
+  <main class="app-container">
     <!-- Results -->
     <section class="results-card" aria-label="Results">
       <div class="primary-metric">
@@ -66,7 +109,7 @@
       <div class="input-group">
         <label for="costInput" class="input-label">Cost</label>
         <div class="input-wrapper">
-          <span id="currencySymbol" class="prefix-symbol" aria-hidden="true">$</span>
+          <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
           <input id="costInput" type="number" inputmode="decimal" min="0" step="any"
                  value="" placeholder="0" autocomplete="off"
                  aria-describedby="costNote"
@@ -99,30 +142,36 @@
         </div>
         <p id="monthsHint" class="hint">The slider covers 0&ndash;36 months. Type any value up to 1,200.</p>
       </div>
+    </section>
 
-      <hr class="input-divider" />
+    <!-- Optional payment plan -->
+    <section class="input-card" aria-labelledby="planTitle">
+      <div class="card-title">
+        <h2 id="planTitle">Payment plan</h2>
+        <span>Optional</span>
+      </div>
 
-      <details class="settings">
-        <summary>Settings</summary>
-        <div class="settings-body">
-          <div class="input-group">
-            <label for="rateInput" class="input-label">Monthly rate</label>
-            <div class="input-wrapper">
-              <input id="rateInput" type="number" inputmode="decimal" min="0" max="100" step="any"
-                     value="2.6" placeholder="2.6" autocomplete="off"
-                     aria-describedby="rateHint"
-                     class="numeric-input with-suffix" />
-              <span class="suffix-symbol" aria-hidden="true">%</span>
-            </div>
-            <p id="rateHint" class="hint">Percent added per month. Leave blank to use 2.6%.</p>
-          </div>
-
-          <div class="input-group">
-            <label for="currencySelect" class="input-label">Currency</label>
-            <select id="currencySelect" class="select-input" autocomplete="off"></select>
-          </div>
+      <div class="input-group">
+        <label for="advanceInput" class="input-label">Advance</label>
+        <div class="input-wrapper">
+          <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
+          <input id="advanceInput" type="number" inputmode="decimal" min="0" step="any"
+                 value="" placeholder="0" autocomplete="off" aria-describedby="advanceNote"
+                 class="numeric-input with-prefix" />
         </div>
-      </details>
+        <p id="advanceNote" class="field-note" hidden></p>
+      </div>
+
+      <div class="input-group">
+        <label for="monthlyInput" class="input-label">Monthly</label>
+        <div class="input-wrapper">
+          <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
+          <input id="monthlyInput" type="number" inputmode="decimal" min="0" step="any"
+                 value="" placeholder="0" autocomplete="off" aria-describedby="monthlyNote"
+                 class="numeric-input with-prefix" />
+        </div>
+        <p id="monthlyNote" class="field-note" hidden></p>
+      </div>
     </section>
   </main>
 

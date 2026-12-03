@@ -53,6 +53,12 @@
     return { value: n, clamped: false };
   }
 
+  /** Round an amount to the currency's minor unit (decimals = 2 for USD, 0 for JPY). */
+  function roundMoney(value, decimals) {
+    const scale = Math.pow(10, decimals === undefined ? 2 : decimals);
+    return roundHalfUp(value * scale) / scale;
+  }
+
   /**
    * @param {{ cost: number, months: number, ratePct?: number, decimals?: number }} input
    *   decimals = currency minor-unit digits (2 for USD, 0 for JPY).
@@ -83,6 +89,6 @@
 
   return {
     DEFAULT_RATE_PCT, MAX_COST, MAX_MONTHS, MAX_RATE_PCT,
-    roundHalfUp, parseNumber, parseCost, parseMonths, parseRate, calculate,
+    roundHalfUp, roundMoney, parseNumber, parseCost, parseMonths, parseRate, calculate,
   };
 });

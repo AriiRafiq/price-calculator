@@ -83,3 +83,10 @@ test('parseRate falls back to the default when blank or invalid', () => {
   assert.deepEqual(P.parseRate('0'), { value: 0, clamped: false });
   assert.deepEqual(P.parseRate('500'), { value: P.MAX_RATE_PCT, clamped: true });
 });
+
+test('roundMoney rounds to the currency minor unit', () => {
+  assert.equal(P.roundMoney(12.345, 2), 12.35);
+  assert.equal(P.roundMoney(1.005, 2), 1.01);
+  assert.equal(P.roundMoney(999.5, 0), 1000);
+  assert.equal(P.roundMoney(0, 2), 0);
+});

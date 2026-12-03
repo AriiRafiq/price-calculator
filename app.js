@@ -11,10 +11,14 @@
 
   const el = {
     cost: $('costInput'), months: $('monthsInput'), slider: $('monthsSlider'),
-    rate: $('rateInput'), currency: $('currencySelect'), symbol: $('currencySymbol'),
+    rate: $('rateInput'), currency: $('currencySelect'),
+    advance: $('advanceInput'), monthly: $('monthlyInput'),
+    advanceNote: $('advanceNote'), monthlyNote: $('monthlyNote'),
     clearCost: $('clearCost'), costNote: $('costNote'), monthsNote: $('monthsNote'),
     price: $('sellingPriceBtn'), profit: $('totalProfitOutput'), markup: $('profitMarkupOutput'),
-    badge: $('formulaBadge'), sr: $('srSummary'),
+    sr: $('srSummary'),
+    menuBtn: $('menuBtn'), closeMenu: $('closeMenuBtn'), sidebar: $('sidebar'), backdrop: $('backdrop'),
+    themeBtn: $('themeBtn'), sun: $('iconSun'), moon: $('iconMoon'),
     copy: $('copyBtn'), share: $('shareBtn'), reset: $('resetBtn'),
     toast: $('toast'),
   };
@@ -65,9 +69,12 @@
     }
     decimals = fmt.resolvedOptions().maximumFractionDigits;
     const part = fmt.formatToParts(0).find((p) => p.type === 'currency');
-    el.symbol.textContent = part ? part.value : code;
+    const symbol = part ? part.value : code;
+    document.querySelectorAll('.currency-symbol').forEach((n) => { n.textContent = symbol; });
     // Make room for wide symbols such as "CHF" or "Rp"
-    el.cost.style.paddingLeft = (20 + el.symbol.textContent.length * 12) + 'px';
+    [el.cost, el.advance, el.monthly].forEach((input) => {
+      input.style.paddingLeft = (20 + symbol.length * 12) + 'px';
+    });
   }
 
   function populateCurrencies() {
@@ -92,17 +99,19 @@
     input.setAttribute('aria-invalid', message ? 'true' : 'false');
   }
 
-  function rateLabel(ratePct) {
-    return Number((ratePct / 100).toPrecision(10)).toString();
+  // Optional amount field: null when left blank, otherwise the rounded amount.
+  function readOptionalAmount(input, note) {
+    const parsed = P.parseCost(input.value);
+    setNote(note, input, parsed.clamped ? `Capped at ${fmt.format(P.MAX_COST)}.` : '');
+    return input.value.trim() === '' ? null : P.roundMoney(parsed.value, decimals);
   }
 
-  function summaryText(r, months, ratePct) {
-    return [
-      `Cost: ${fmt.format(r.cost)}`,
-      `Months: ${months} (${Number(ratePct.toPrecision(10))}% per month)`,
-      `Selling price: ${fmt.format(r.sellingPrice)}`,
-      `Profit: ${fmt.format(r.profit)} (${r.markupPct.toFixed(1)}% markup)`,
-    ].join('\n');
+  // The shared / copied summary holds only these lines (advance and monthly only when filled in).
+  function summaryText() {
+    const lines = [`Selling price: ${fmt.format(last.r.sellingPrice)}`];
+    if (last.advance !== null) lines.push(`Advance: ${fmt.format(last.advance)}`);
+    if (last.monthly !== null) lines.push(`Monthly: ${fmt.format(last.monthly)}`);
+    return lines.join('\n');
   }
 
   function recalculate() {
@@ -115,12 +124,15 @@
     el.rate.setAttribute('aria-invalid', rate.clamped ? 'true' : 'false');
 
     const r = P.calculate({ cost: cost.value, months: months.value, ratePct: rate.value, decimals });
-    last = { r, months: months.value, ratePct: rate.value };
+    last = {
+      r,
+      advance: readOptionalAmount(el.advance, el.advanceNote),
+      monthly: readOptionalAmount(el.monthly, el.monthlyNote),
+    };
 
     el.price.textContent = fmt.format(r.sellingPrice);
     el.profit.textContent = fmt.format(r.profit);
     el.markup.textContent = r.markupPct.toFixed(1) + '%';
-    el.badge.textContent = `Selling Price = Cost × (1 + ${rateLabel(rate.value)} × Months)`;
     el.clearCost.hidden = el.cost.value === '';
 
     clearTimeout(srTimer);
@@ -139,6 +151,8 @@
   // ---------- Events ----------
   el.cost.addEventListener('input', recalculate);
   el.rate.addEventListener('input', recalculate);
+  el.advance.addEventListener('input', recalculate);
+  el.monthly.addEventListener('input', recalculate);
 
   el.months.addEventListener('input', () => {
     syncSlider(P.parseMonths(el.months.value).value);
@@ -171,7 +185,7 @@
   });
 
   el.copy.addEventListener('click', async () => {
-    const ok = await copyText(summaryText(last.r, last.months, last.ratePct));
+    const ok = await copyText(summaryText());
     haptic(12);
     toast(ok ? 'Summary copied' : 'Could not copy');
   });
@@ -179,7 +193,7 @@
   if (navigator.share) {
     el.share.hidden = false;
     el.share.addEventListener('click', () => {
-      navigator.share({ title: 'Price calculation', text: summaryText(last.r, last.months, last.ratePct) })
+      navigator.share({ title: 'Price calculation', text: summaryText() })
         .catch(() => { /* user cancelled */ });
     });
   }
@@ -190,11 +204,69 @@
     el.cost.focus();
   });
 
+  // ---------- Sidebar ----------
+  let sidebarOpen = false;
+
+  function setSidebar(open) {
+    sidebarOpen = open;
+    el.sidebar.classList.toggle('open', open);
+    el.backdrop.classList.toggle('open', open);
+    el.sidebar.inert = !open;
+    el.menuBtn.setAttribute('aria-expanded', String(open));
+    el.menuBtn.setAttribute('aria-label', open ? 'Close settings menu' : 'Open settings menu');
+    if (open) el.closeMenu.focus();
+    else if (el.sidebar.contains(document.activeElement) || document.activeElement === document.body) el.menuBtn.focus();
+  }
+
+  el.menuBtn.addEventListener('click', () => setSidebar(!sidebarOpen));
+  el.closeMenu.addEventListener('click', () => setSidebar(false));
+  el.backdrop.addEventListener('click', () => setSidebar(false));
+
+  document.addEventListener('keydown', (e) => {
+    if (!sidebarOpen) return;
+    if (e.key === 'Escape') { setSidebar(false); return; }
+    if (e.key !== 'Tab') return;
+    // Keep keyboard focus inside the open drawer
+    const items = [...el.sidebar.querySelectorAll('button, input, select')].filter((n) => !n.hidden && !n.disabled);
+    if (!items.length) return;
+    const first = items[0], lastItem = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastItem.focus(); }
+    else if (!e.shiftKey && document.activeElement === lastItem) { e.preventDefault(); first.focus(); }
+  });
+
+  // ---------- Theme ----------
+  // Follows the device until the toggle is used. Deliberately not saved: a refresh starts over.
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const root = document.documentElement;
+
+  function currentTheme() {
+    return root.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+  }
+
+  function renderTheme() {
+    const dark = currentTheme() === 'dark';
+    // SVG elements have no `hidden` property, so toggle the attribute
+    el.sun.toggleAttribute('hidden', !dark);   // sun = "switch to light"
+    el.moon.toggleAttribute('hidden', dark);   // moon = "switch to dark"
+    el.themeBtn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    if (themeMeta) themeMeta.setAttribute('content', getComputedStyle(root).getPropertyValue('--surface').trim());
+  }
+
+  el.themeBtn.addEventListener('click', () => {
+    root.dataset.theme = currentTheme() === 'dark' ? 'light' : 'dark';
+    renderTheme();
+    haptic(8);
+  });
+  darkQuery.addEventListener('change', renderTheme);
+
   // ---------- Reset ----------
   // Nothing is persisted: every load (and bfcache restore) starts from a blank slate.
   function clearCalculation() {
     el.cost.value = '';
     el.months.value = '';
+    el.advance.value = '';
+    el.monthly.value = '';
     syncSlider(0);
     recalculate();
   }
@@ -208,7 +280,8 @@
 
   populateCurrencies();
   resetAll();
-  window.addEventListener('pageshow', (e) => { if (e.persisted) resetAll(); });
+  renderTheme();
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { setSidebar(false); resetAll(); } });
 
   // Home-screen shortcut ("New calculation") jumps straight to the cost field
   if (new URLSearchParams(location.search).get('shortcut') === 'new') el.cost.focus();
