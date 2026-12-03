@@ -16,7 +16,7 @@ The only things remembered (in `localStorage`) are your **light/dark theme** and
 - Amount fields are text inputs that accept Kurdish/Arabic/Persian digits (٠١٢٣…) and separators and convert them to plain digits as you type (number fields would reject them)
 - **Payment Plan** card with four linked fields: Selling Price, Profit Markup, Advance, Monthly
   - Selling Price and Profit Markup start as the result and can be edited. Editing either updates the results card and the Months field/slider (markup % = rate % × months, so a typed price or markup implies a number of months)
-  - Advance and Monthly are filled in automatically (`price = advance + monthly × months`). Edit Advance and Monthly follows; edit Monthly and Advance becomes the remainder. Whichever you typed last is kept when the price or months change
+  - The advance counts as the first month, so by default Advance = Monthly = price ÷ months (17 months at $1,700 → $100 advance + $100 monthly; when it doesn't divide evenly, Advance absorbs the cents so the total is exact). Under the hood `price = advance + monthly × (months − 1)`. Edit Advance and Monthly follows; edit Monthly and Advance becomes the remainder. Whichever you typed last is kept when the price or months change
   - Nothing you type into Advance or Monthly changes the Selling Price
 - Top navbar with a settings menu (monthly rate) in a slide-out sidebar, a language menu (globe icon) and a dark/light mode toggle
 - **Kurdish Sorani (default, right-to-left) and English** (your choice is remembered); Latin digits are used in both so results match the input fields

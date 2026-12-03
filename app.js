@@ -157,20 +157,17 @@
     if (source !== el.planPrice) el.planPrice.value = plainOrBlank(r.sellingPrice);
     if (source !== el.planMarkup) el.planMarkup.value = plainOrBlank(Number(r.markupPct.toFixed(2)));
 
-    // Advance and Monthly: keep  price = advance + monthly × months
+    // Advance and Monthly: the advance counts as the first month, so  price = advance + monthly × (months − 1).
+    // By default both are price ÷ months. The one typed last (the anchor) is kept; the other follows.
     const advanceIn = readOptionalAmount(el.advance, el.advanceNote);
     const monthlyIn = readOptionalAmount(el.monthly, el.monthlyNote);
     if (source === el.advance) anchor = advanceIn === null ? null : 'advance';
     if (source === el.monthly) anchor = monthlyIn === null ? null : 'monthly';
-    const wasMonthlyAnchor = anchor === 'monthly';
     const plan = P.planAmounts({ price: r.sellingPrice, months: installments, advance: advanceIn, monthly: monthlyIn, anchor, decimals });
     anchor = plan.anchor;
-    if (plan.anchor === 'monthly') {
-      if (source !== el.advance) el.advance.value = plan.advance === null ? '' : plain(plan.advance);
-    } else {
-      if (source !== el.monthly) el.monthly.value = plan.monthly === null ? '' : plain(plan.monthly);
-      if (wasMonthlyAnchor && source !== el.advance) el.advance.value = plan.advance === null ? '' : plain(plan.advance);
-    }
+    // Write every field that is not kept by the anchor, except the one being typed in right now
+    if (plan.anchor !== 'advance' && source !== el.advance) el.advance.value = plan.advance === null ? '' : plain(plan.advance);
+    if (plan.anchor !== 'monthly' && source !== el.monthly) el.monthly.value = plan.monthly === null ? '' : plain(plan.monthly);
 
     last = {
       r,

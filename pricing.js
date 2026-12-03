@@ -106,10 +106,18 @@
   }
 
   /**
-   * Keeps Advance and Monthly consistent with the selling price:  price = advance + monthly × months.
-   * `anchor` says which of the two the person typed last and therefore must be kept:
-   *   'monthly'  → monthly stays, advance is whatever is left (price − monthly × months)
-   *   otherwise  → advance stays (blank = 0), monthly = (price − advance) ÷ months
+   * Splits the selling price into Advance and Monthly payments.
+   * The advance counts as the FIRST month, so `months` payments in total:
+   *      price = advance + monthly × (months − 1)
+   * By default it is an even split: advance = monthly = price ÷ months (17 months, 1,700 → 100 + 100).
+   * When the price does not divide evenly, monthly is price ÷ months rounded to the nearest cent and
+   * the advance takes the leftover cents so the total is exact (1,000 over 3 months → 333.34 advance,
+   * 333.33 monthly; over 7 months → 142.84 advance, 142.86 monthly).
+   *
+   * `anchor` is the one of the two that the person typed last and which must be kept:
+   *   'advance' → advance stays, monthly = (price − advance) ÷ (months − 1)
+   *   'monthly' → monthly stays, advance = price − monthly × (months − 1)
+   *   null      → even split (both are filled in automatically)
    * advance / monthly are numbers or null (blank). Returns { advance, monthly, anchor }.
    */
   function planAmounts(input) {
@@ -119,19 +127,26 @@
     const advance = input.advance === undefined ? null : input.advance;
     const monthly = input.monthly === undefined ? null : input.monthly;
     const anchor = input.anchor || null;
+    const instalments = months - 1; // payments after the advance
 
-    if (months <= 0 || price <= 0) return { advance, monthly: null, anchor };
+    // Nothing to split: only what was typed by hand survives
+    if (months <= 0 || price <= 0) {
+      return { advance: anchor === 'advance' ? advance : null, monthly: anchor === 'monthly' ? monthly : null, anchor };
+    }
+    // A single month is just the advance
+    if (months === 1) return { advance: roundMoney(price, decimals), monthly: 0, anchor: null };
 
     if (anchor === 'monthly' && monthly !== null) {
-      const rest = price - monthly * months;
+      const rest = price - monthly * instalments;
       if (rest >= 0) return { advance: roundMoney(rest, decimals), monthly, anchor };
-      // The typed monthly alone would exceed the price: fall back to an even split.
-      return { advance: null, monthly: roundMoney(price / months, decimals), anchor: null };
+      // the typed monthly would overshoot the price → fall back to the even split below
+    } else if (anchor === 'advance' && advance !== null) {
+      if (advance >= price) return { advance, monthly: 0, anchor };
+      return { advance, monthly: roundMoney((price - advance) / instalments, decimals), anchor };
     }
 
-    const paidUpFront = advance === null ? 0 : advance;
-    if (paidUpFront >= price) return { advance, monthly: 0, anchor };
-    return { advance, monthly: roundMoney((price - paidUpFront) / months, decimals), anchor };
+    const each = roundMoney(price / months, decimals);
+    return { advance: roundMoney(price - each * instalments, decimals), monthly: each, anchor: null };
   }
 
   /**

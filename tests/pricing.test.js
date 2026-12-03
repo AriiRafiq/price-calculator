@@ -148,39 +148,52 @@ test('markupForPrice / monthsForMarkup edge cases', () => {
   assert.equal(P.monthsForMarkup(0, 2.6), 0);
 });
 
-test('planAmounts: monthly = (price − advance) ÷ months, advance defaults to 0', () => {
-  const base = { price: 1130, months: 5, decimals: 2 };
-  assert.deepEqual(P.planAmounts({ ...base, advance: null, monthly: null }), { advance: null, monthly: 226, anchor: null });
-  assert.deepEqual(P.planAmounts({ ...base, advance: 200, monthly: null, anchor: 'advance' }), { advance: 200, monthly: 186, anchor: 'advance' });
-  assert.equal(P.planAmounts({ price: 1000, months: 3, advance: null, decimals: 2 }).monthly, 333.33);
-  assert.equal(P.planAmounts({ price: 1000, months: 3, advance: null, decimals: 0 }).monthly, 333);
+test('planAmounts: the advance counts as a month — 17 months, 1,700 → 100 advance + 100 monthly', () => {
+  assert.deepEqual(P.planAmounts({ price: 1700, months: 17, decimals: 2 }), { advance: 100, monthly: 100, anchor: null });
+  assert.deepEqual(P.planAmounts({ price: 1130, months: 5, decimals: 2 }), { advance: 226, monthly: 226, anchor: null });
+  assert.deepEqual(P.planAmounts({ price: 1200, months: 12, advance: null, monthly: null, decimals: 2 }), { advance: 100, monthly: 100, anchor: null });
+});
+
+test('planAmounts: uneven prices — monthly is price ÷ months, the advance absorbs the cents difference', () => {
+  assert.deepEqual(P.planAmounts({ price: 1000, months: 3, decimals: 2 }), { advance: 333.34, monthly: 333.33, anchor: null });
+  assert.deepEqual(P.planAmounts({ price: 1000, months: 7, decimals: 2 }), { advance: 142.84, monthly: 142.86, anchor: null });
+  assert.deepEqual(P.planAmounts({ price: 1000, months: 3, decimals: 0 }), { advance: 334, monthly: 333, anchor: null });
+});
+
+test('planAmounts: a typed advance is kept and monthly = (price − advance) ÷ (months − 1)', () => {
+  const r = P.planAmounts({ price: 1700, months: 17, advance: 500, monthly: 100, anchor: 'advance', decimals: 2 });
+  assert.deepEqual(r, { advance: 500, monthly: 75, anchor: 'advance' }); // 1200 ÷ 16
+  assert.equal(P.planAmounts({ price: 1130, months: 5, advance: 200, anchor: 'advance', decimals: 2 }).monthly, 232.5); // 930 ÷ 4
 });
 
 test('planAmounts: a typed monthly is kept and advance is the remainder', () => {
-  const r = P.planAmounts({ price: 1130, months: 5, advance: null, monthly: 150, anchor: 'monthly', decimals: 2 });
-  assert.deepEqual(r, { advance: 380, monthly: 150, anchor: 'monthly' });
-  // price changes later → advance follows, monthly stays
-  assert.equal(P.planAmounts({ price: 1300, months: 5, advance: 380, monthly: 150, anchor: 'monthly', decimals: 2 }).advance, 550);
-  // months change → advance follows
-  assert.equal(P.planAmounts({ price: 1130, months: 4, advance: 380, monthly: 150, anchor: 'monthly', decimals: 2 }).advance, 530);
+  const r = P.planAmounts({ price: 1700, months: 17, advance: 100, monthly: 80, anchor: 'monthly', decimals: 2 });
+  assert.deepEqual(r, { advance: 420, monthly: 80, anchor: 'monthly' }); // 1700 − 80×16
+  // the price changes later → advance follows, monthly stays
+  assert.equal(P.planAmounts({ price: 2000, months: 17, monthly: 80, anchor: 'monthly', decimals: 2 }).advance, 720);
+  // months change later → advance follows
+  assert.equal(P.planAmounts({ price: 1700, months: 10, monthly: 80, anchor: 'monthly', decimals: 2 }).advance, 980);
 });
 
 test('planAmounts: impossible or empty cases fall back sensibly', () => {
-  // monthly × months exceeds the price → even split, anchor released
-  assert.deepEqual(P.planAmounts({ price: 500, months: 5, advance: null, monthly: 200, anchor: 'monthly', decimals: 2 }), { advance: null, monthly: 100, anchor: null });
+  // monthly × (months − 1) exceeds the price → even split, anchor released
+  assert.deepEqual(P.planAmounts({ price: 500, months: 5, monthly: 200, anchor: 'monthly', decimals: 2 }), { advance: 100, monthly: 100, anchor: null });
   // advance covers everything → monthly 0
-  assert.equal(P.planAmounts({ price: 500, months: 5, advance: 500, monthly: null, decimals: 2 }).monthly, 0);
-  assert.equal(P.planAmounts({ price: 500, months: 5, advance: 900, monthly: null, decimals: 2 }).monthly, 0);
-  // no months or no price → nothing to split
-  assert.equal(P.planAmounts({ price: 500, months: 0, advance: 50, monthly: 10, decimals: 2 }).monthly, null);
-  assert.equal(P.planAmounts({ price: 500, months: 0, advance: 50, monthly: 10, decimals: 2 }).advance, 50);
-  assert.equal(P.planAmounts({ price: 0, months: 6, advance: null, monthly: null, decimals: 2 }).monthly, null);
+  assert.equal(P.planAmounts({ price: 500, months: 5, advance: 500, anchor: 'advance', decimals: 2 }).monthly, 0);
+  assert.equal(P.planAmounts({ price: 500, months: 5, advance: 900, anchor: 'advance', decimals: 2 }).monthly, 0);
+  // one month = just the advance (typed values are ignored)
+  assert.deepEqual(P.planAmounts({ price: 500, months: 1, advance: 50, monthly: 10, anchor: 'advance', decimals: 2 }), { advance: 500, monthly: 0, anchor: null });
+  // no months or no price → nothing is invented; only hand-typed values survive
+  assert.deepEqual(P.planAmounts({ price: 500, months: 0, advance: 50, monthly: 10, anchor: null, decimals: 2 }), { advance: null, monthly: null, anchor: null });
+  assert.deepEqual(P.planAmounts({ price: 500, months: 0, advance: 50, monthly: 10, anchor: 'advance', decimals: 2 }), { advance: 50, monthly: null, anchor: 'advance' });
+  assert.deepEqual(P.planAmounts({ price: 0, months: 6, decimals: 2 }), { advance: null, monthly: null, anchor: null });
 });
 
-test('advance + monthly × months always lands back on the price (to the cent per month)', () => {
-  for (const [price, months, adv] of [[1130, 5, 200], [999.99, 7, 0], [12345.67, 36, 1000.5], [1, 3, null]]) {
-    const r = P.planAmounts({ price, months, advance: adv, monthly: null, decimals: 2 });
-    const total = (r.advance || 0) + r.monthly * months;
-    assert.ok(Math.abs(total - price) <= 0.005 * months + 1e-9, `${price}/${months}`);
+test('advance + monthly × (months − 1) always equals the price exactly in the even split', () => {
+  for (const [price, months] of [[1700, 17], [1130, 5], [999.99, 7], [12345.67, 36], [1, 3], [0.05, 4], [1e6 + 0.37, 1200]]) {
+    const r = P.planAmounts({ price, months, decimals: 2 });
+    const total = Math.round(r.advance * 100) + Math.round(r.monthly * 100) * (months - 1);
+    assert.equal(total, Math.round(price * 100), `${price} / ${months}`);
+    assert.ok(Math.abs(r.advance - r.monthly) <= months * 0.005 + 0.01, 'advance stays within the rounding difference of monthly');
   }
 });
