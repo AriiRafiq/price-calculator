@@ -9,6 +9,7 @@
   const CURRENCIES = ['USD', 'EUR', 'GBP', 'IQD', 'IRR', 'TRY', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'HKD', 'IDR', 'INR', 'MYR', 'PHP', 'SGD', 'THB', 'AED'];
   const DEFAULT_CURRENCY = 'USD';
   const THEME_KEY = 'theme';
+  const LANG_KEY = 'lang';
 
   const root = document.documentElement;
   const el = {
@@ -27,8 +28,19 @@
   };
 
   // ---------- Language ----------
-  // Kurdish Sorani (right-to-left) is the default. The choice is not saved: a refresh returns to it.
-  let lang = I.DEFAULT_LANG;
+  // Kurdish Sorani (right-to-left) is the default; a language picked from the globe menu is remembered.
+  function readSavedLang() {
+    try {
+      const v = localStorage.getItem(LANG_KEY);
+      return v && I.LANGS[v] ? v : null;
+    } catch (e) { return null; } // storage blocked: just don't remember
+  }
+
+  function saveLang(value) {
+    try { localStorage.setItem(LANG_KEY, value); } catch (e) { /* not remembered */ }
+  }
+
+  let lang = readSavedLang() || I.DEFAULT_LANG;
   const t = (key, vars) => I.translate(lang, key, vars);
 
   function applyStaticText() {
@@ -288,9 +300,10 @@
     langItems().forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === lang)));
   }
 
-  function setLanguage(next) {
+  function setLanguage(next, persist) {
     if (!I.LANGS[next]) return;
     lang = next;
+    if (persist) saveLang(next);
     root.lang = next;
     root.dir = I.LANGS[next].dir;
     applyStaticText();
@@ -305,7 +318,7 @@
 
   el.langBtn.addEventListener('click', () => setLangMenu(!langMenuOpen));
   langItems().forEach((b) => b.addEventListener('click', () => {
-    setLanguage(b.dataset.lang);
+    setLanguage(b.dataset.lang, true);
     setLangMenu(false, true);
   }));
   document.addEventListener('click', (e) => {
@@ -377,14 +390,18 @@
 
   // Keep several open tabs in step
   window.addEventListener('storage', (e) => {
-    if (e.key !== THEME_KEY) return;
-    const v = readSavedTheme();
-    if (v) root.dataset.theme = v; else delete root.dataset.theme;
-    renderTheme();
+    if (e.key === LANG_KEY) {
+      setLanguage(readSavedLang() || I.DEFAULT_LANG, false);
+    } else if (e.key === THEME_KEY) {
+      const v = readSavedTheme();
+      if (v) root.dataset.theme = v; else delete root.dataset.theme;
+      renderTheme();
+    }
   });
 
   // ---------- Reset ----------
   // The calculation is never persisted: every load (and bfcache restore) starts from a blank slate.
+  // Only the theme and language are remembered.
   function clearCalculation() {
     el.cost.value = '';
     el.months.value = '';

@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Price Calc" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script>try{var d=document.documentElement,t=localStorage.getItem("theme"),l=localStorage.getItem("lang");if(t==="dark"||t==="light")d.dataset.theme=t;if(l==="en"){d.lang="en";d.dir="ltr"}}catch(e){}</script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -86,7 +86,7 @@
       <button id="installBtn" class="btn" type="button" data-i18n="installApp" hidden>Install app</button>
     </div>
 
-    <p class="sidebar-footer" data-i18n="footer">Only the light/dark theme is remembered. Everything else clears when you refresh.</p>
+    <p class="sidebar-footer" data-i18n="footer">Only your theme (light/dark) and language are remembered. Everything else clears when you refresh.</p>
   </aside>
 
   <main class="app-container">
