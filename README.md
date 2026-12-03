@@ -1,3 +1,60 @@
-# price-calculator
+# Price Calculator
 
-Installable PWA that works offline. Serve over HTTPS (or localhost) so the service worker can register; bump `CACHE_VERSION` in `sw.js` when you change cached files.
+Installable, offline-capable selling price calculator.
+
+```
+Selling Price = Cost × (1 + rate × Months)      (default rate: 2.6% per month)
+```
+
+Nothing is saved: everything clears when you refresh or reopen the app.
+
+## Features
+
+- Live selling price, total profit and markup; amounts are computed in exact minor units, so profit is always price − cost
+- Months field plus a 0–36 slider (type up to 1,200)
+- Editable monthly rate and currency (Settings)
+- Tap the price to copy it, copy or share a full summary, one-tap reset
+- Installable PWA with offline support, an in-app install button and an "update available" prompt
+- Light and dark themes (follows the device), reduced-motion support, screen-reader announcements
+
+## Project layout
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `styles.css` | Markup and styling |
+| `pricing.js` | Pure pricing logic (unit tested) |
+| `app.js` | UI behaviour |
+| `pwa.js` | Service worker registration, install button, update prompt, offline pill |
+| `sw.js` | Service worker (precache, offline) |
+| `manifest.webmanifest` | App manifest (icons, shortcut, screenshots) |
+| `icons/`, `screenshots/` | Generated from the SVG sources by `npm run assets` |
+| `scripts/stamp-version.js` | Stamps the service worker cache version |
+| `tests/` | Unit tests |
+
+## Development
+
+```sh
+npm test                      # unit tests (Node 18+, no dependencies)
+python3 -m http.server 8000   # or any static server, then open http://localhost:8000
+```
+
+Service workers only run on HTTPS or `localhost`. In git, `sw.js` keeps `CACHE_VERSION = 'dev'`,
+which makes it bypass the cache so edits show up immediately.
+
+### Regenerating icons and screenshots
+
+```sh
+npm i -D playwright && npx playwright install chromium
+npm run assets
+```
+
+## Deploying (GitHub Pages)
+
+`.github/workflows/pages.yml` runs the tests on every push and pull request, and on pushes to `main`
+it stamps the cache version, then publishes to GitHub Pages. One-time setup: in the repository,
+**Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+The cache version is a hash of the precached files, so installed copies are offered an update
+exactly when something changed. If you deploy somewhere else, run `npm run stamp` (or
+`node scripts/stamp-version.js <dir>`) on the files you publish, otherwise the app will not
+serve from the cache.

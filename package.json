@@ -1,0 +1,11 @@
+{
+  "name": "price-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Installable, offline-capable selling price calculator",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "stamp": "node scripts/stamp-version.js",
+    "assets": "node scripts/make-assets.js"
+  }
+}
