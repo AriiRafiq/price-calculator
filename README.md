@@ -6,7 +6,7 @@ Installable, offline-capable selling price calculator.
 Selling Price = Cost × (1 + rate × Months)      (default rate: 2.6% per month)
 ```
 
-Nothing you enter is saved: the calculation, rate and currency reset when you refresh or reopen the app.
+Nothing you enter is saved: the calculation and rate reset when you refresh or reopen the app.
 The only things remembered (in `localStorage`) are your **light/dark theme** and your **language** choice.
 
 ## Features
@@ -14,7 +14,7 @@ The only things remembered (in `localStorage`) are your **light/dark theme** and
 - Live selling price, total profit and markup; amounts are computed in exact minor units, so profit is always price − cost
 - Months field plus a 0–36 slider (type up to 1,200)
 - Optional **Payment plan** card with Advance and Monthly amounts
-- Top navbar with a settings menu (monthly rate, currency) in a slide-out sidebar, a language menu (globe icon) and a dark/light mode toggle
+- Top navbar with a settings menu (monthly rate) in a slide-out sidebar, a language menu (globe icon) and a dark/light mode toggle
 - **Kurdish Sorani (default, right-to-left) and English** (your choice is remembered); Latin digits are used in both so results match the input fields
 - Tap the price to copy it; Summary / Share contain only the selling price, plus Advance and Monthly when filled in; one-tap reset
 - Installable PWA with offline support, an in-app install button and an "update available" prompt

@@ -78,11 +78,6 @@
         <p id="rateHint" class="hint" data-i18n="rateHint">Percent added per month. Leave blank to use 2.6%.</p>
       </div>
 
-      <div class="input-group">
-        <label for="currencySelect" class="input-label" data-i18n="currency">Currency</label>
-        <select id="currencySelect" class="select-input" autocomplete="off"></select>
-      </div>
-
       <button id="installBtn" class="btn" type="button" data-i18n="installApp" hidden>Install app</button>
     </div>
 
@@ -127,7 +122,7 @@
       <div class="input-group">
         <label for="costInput" class="input-label" data-i18n="cost">Cost</label>
         <div class="input-wrapper">
-          <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
+          <span class="prefix-symbol" aria-hidden="true">$</span>
           <input id="costInput" type="number" inputmode="decimal" min="0" step="any"
                  value="" placeholder="0" autocomplete="off"
                  aria-describedby="costNote"
@@ -172,7 +167,7 @@
       <div class="input-group">
         <label for="advanceInput" class="input-label" data-i18n="advance">Advance</label>
         <div class="input-wrapper">
-          <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
+          <span class="prefix-symbol" aria-hidden="true">$</span>
           <input id="advanceInput" type="number" inputmode="decimal" min="0" step="any"
                  value="" placeholder="0" autocomplete="off" aria-describedby="advanceNote"
                  class="numeric-input with-prefix" />
@@ -183,7 +178,7 @@
       <div class="input-group">
         <label for="monthlyInput" class="input-label" data-i18n="monthly">Monthly</label>
         <div class="input-wrapper">
-          <span class="prefix-symbol currency-symbol" aria-hidden="true">$</span>
+          <span class="prefix-symbol" aria-hidden="true">$</span>
           <input id="monthlyInput" type="number" inputmode="decimal" min="0" step="any"
                  value="" placeholder="0" autocomplete="off" aria-describedby="monthlyNote"
                  class="numeric-input with-prefix" />

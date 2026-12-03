@@ -6,15 +6,13 @@
   const $ = (id) => document.getElementById(id);
 
   const SLIDER_MAX = 36;
-  const CURRENCIES = ['USD', 'EUR', 'GBP', 'IQD', 'IRR', 'TRY', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'HKD', 'IDR', 'INR', 'MYR', 'PHP', 'SGD', 'THB', 'AED'];
-  const DEFAULT_CURRENCY = 'USD';
   const THEME_KEY = 'theme';
   const LANG_KEY = 'lang';
 
   const root = document.documentElement;
   const el = {
     cost: $('costInput'), months: $('monthsInput'), slider: $('monthsSlider'),
-    rate: $('rateInput'), currency: $('currencySelect'),
+    rate: $('rateInput'),
     advance: $('advanceInput'), monthly: $('monthlyInput'),
     advanceNote: $('advanceNote'), monthlyNote: $('monthlyNote'),
     clearCost: $('clearCost'), costNote: $('costNote'), monthsNote: $('monthsNote'),
@@ -86,57 +84,10 @@
     }
   }
 
-  // ---------- Currency ----------
-  let fmt;
-  let decimals = 2;
-  let currencyCode = DEFAULT_CURRENCY;
-
-  // Latin digits in every language, so results match what the number fields show.
-  function numberLocale() {
-    return lang === 'en' ? (navigator.language || 'en-US') + '-u-nu-latn' : 'en-US';
-  }
-
-  function buildFormatter(code) {
-    currencyCode = code;
-    const opts = { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' };
-    try {
-      fmt = new Intl.NumberFormat(numberLocale(), opts);
-    } catch (e) {
-      fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: code });
-    }
-    decimals = fmt.resolvedOptions().maximumFractionDigits;
-    const part = fmt.formatToParts(0).find((p) => p.type === 'currency');
-    const symbol = part ? part.value : code;
-    document.querySelectorAll('.currency-symbol').forEach((n) => { n.textContent = symbol; });
-    // Make room for wide symbols such as "CHF" or "Rp"
-    [el.cost, el.advance, el.monthly].forEach((input) => {
-      input.style.paddingInlineStart = (20 + symbol.length * 12) + 'px';
-    });
-  }
-
-  // Currency names in the chosen language where the browser knows them, otherwise English.
-  function currencyName(code) {
-    const tags = lang === 'en' ? [navigator.language || 'en'] : [lang];
-    for (const tag of [tags[0], 'en']) {
-      try {
-        const name = new Intl.DisplayNames([tag], { type: 'currency' }).of(code);
-        if (name && name !== code) return name;
-      } catch (e) { /* unsupported locale */ }
-    }
-    return '';
-  }
-
-  function populateCurrencies(selected) {
-    el.currency.textContent = '';
-    CURRENCIES.forEach((code) => {
-      const opt = document.createElement('option');
-      const name = currencyName(code);
-      opt.value = code;
-      opt.textContent = name ? `${code} – ${name}` : code;
-      el.currency.appendChild(opt);
-    });
-    el.currency.value = selected || DEFAULT_CURRENCY;
-  }
+  // ---------- Money ----------
+  // US dollars only, always shown with Latin digits (e.g. $1,130.00) in both languages.
+  const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const decimals = 2;
 
   // ---------- Rendering ----------
   let last = null;
@@ -217,11 +168,6 @@
     el.months.value = v > 0 ? String(v) : '';
     syncSlider(v);
     haptic(5);
-    recalculate();
-  });
-
-  el.currency.addEventListener('change', () => {
-    buildFormatter(el.currency.value);
     recalculate();
   });
 
@@ -307,8 +253,6 @@
     root.lang = next;
     root.dir = I.LANGS[next].dir;
     applyStaticText();
-    populateCurrencies(currencyCode);
-    buildFormatter(currencyCode);
     syncSlider(P.parseMonths(el.months.value).value);
     renderMenuLabel();
     renderTheme();
@@ -413,8 +357,6 @@
 
   function resetAll() {
     el.rate.value = String(P.DEFAULT_RATE_PCT);
-    populateCurrencies(DEFAULT_CURRENCY);
-    buildFormatter(DEFAULT_CURRENCY);
     clearCalculation();
   }
 

@@ -108,7 +108,7 @@ body {
 /* Arabic-script letters connect; any letter-spacing would break the joins */
 :root[lang="ckb"] *, :root[lang="ckb"] *::before { letter-spacing: normal !important; }
 
-/* Figures and currency stay left-to-right inside right-to-left text */
+/* Figures and dollar amounts stay left-to-right inside right-to-left text */
 .num { direction: ltr; unicode-bidi: isolate; }
 
 .sr-only {
@@ -484,7 +484,7 @@ body {
 }
 
 /* 18px font-size prevents iOS Safari auto-zoom on focus */
-.numeric-input, .select-input {
+.numeric-input {
   width: 100%;
   height: 48px;
   background-color: var(--field);
@@ -505,7 +505,7 @@ body {
 
 .numeric-input::placeholder { color: var(--placeholder); opacity: 1; }
 
-.numeric-input:focus, .select-input:focus {
+.numeric-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
@@ -592,8 +592,6 @@ input[type="range"].months-slider:focus-visible {
 }
 
 /* ---------- Form extras ---------- */
-.select-input { appearance: auto; }
-
 .card-title {
   display: flex;
   align-items: baseline;
