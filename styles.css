@@ -533,6 +533,46 @@ body {
   color: var(--muted);
 }
 
+/* ---------- Chips ---------- */
+.chips {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.chip {
+  appearance: none;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.chip:hover { border-color: var(--accent); }
+.chip:active { transform: scale(0.96); }
+.chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.chip-suggest {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: var(--accent-text);
+  border-style: dashed;
+}
+
 /* ---------- Slider ---------- */
 .slider-block { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; direction: ltr; }
 
@@ -604,6 +644,9 @@ input[type="range"].months-slider:focus-visible {
 
 /* ---------- Toast & update bar ---------- */
 .toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   position: fixed;
   left: 50%;
   bottom: max(20px, env(safe-area-inset-bottom));
@@ -621,6 +664,20 @@ input[type="range"].months-slider:focus-visible {
   max-width: calc(100vw - 32px);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.has-action.show { pointer-events: auto; }
+
+.toast-action {
+  appearance: none;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 .update-bar {
   position: fixed;

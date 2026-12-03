@@ -69,7 +69,7 @@
       <div class="input-group">
         <label for="rateInput" class="input-label" data-i18n="monthlyRate">Monthly rate</label>
         <div class="input-wrapper">
-          <input id="rateInput" type="number" inputmode="decimal" min="0" max="100" step="any"
+          <input id="rateInput" type="text" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
                  value="2.6" placeholder="2.6" autocomplete="off"
                  aria-describedby="rateHint"
                  class="numeric-input with-suffix" />
@@ -121,7 +121,7 @@
         <label for="costInput" class="input-label" data-i18n="cost">Cost</label>
         <div class="input-wrapper">
           <span class="prefix-symbol" aria-hidden="true">$</span>
-          <input id="costInput" type="number" inputmode="decimal" min="0" step="any"
+          <input id="costInput" type="text" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
                  value="" placeholder="0" autocomplete="off"
                  aria-describedby="costNote"
                  class="numeric-input with-prefix with-clear" />
@@ -135,12 +135,21 @@
       <div class="input-group">
         <label for="monthsInput" class="input-label" data-i18n="months">Months</label>
         <div class="input-wrapper">
-          <input id="monthsInput" type="number" inputmode="numeric" min="0" max="1200" step="1"
+          <input id="monthsInput" type="text" inputmode="numeric" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
                  value="" placeholder="0" autocomplete="off"
                  aria-describedby="monthsHint monthsNote"
                  class="numeric-input" />
         </div>
         <p id="monthsNote" class="field-note" hidden></p>
+
+        <div id="monthChips" class="chips" role="group" data-i18n-attrs="aria-label:quickMonths">
+          <button type="button" class="chip" data-months="3">3</button>
+          <button type="button" class="chip" data-months="6">6</button>
+          <button type="button" class="chip" data-months="12">12</button>
+          <button type="button" class="chip" data-months="18">18</button>
+          <button type="button" class="chip" data-months="24">24</button>
+          <button type="button" class="chip" data-months="36">36</button>
+        </div>
 
         <div class="slider-block">
           <input id="monthsSlider" type="range" min="0" max="36" step="1" value="0"
@@ -166,7 +175,7 @@
         <label for="advanceInput" class="input-label" data-i18n="advance">Advance</label>
         <div class="input-wrapper">
           <span class="prefix-symbol" aria-hidden="true">$</span>
-          <input id="advanceInput" type="number" inputmode="decimal" min="0" step="any"
+          <input id="advanceInput" type="text" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
                  value="" placeholder="0" autocomplete="off" aria-describedby="advanceNote"
                  class="numeric-input with-prefix" />
         </div>
@@ -177,16 +186,20 @@
         <label for="monthlyInput" class="input-label" data-i18n="monthly">Monthly</label>
         <div class="input-wrapper">
           <span class="prefix-symbol" aria-hidden="true">$</span>
-          <input id="monthlyInput" type="number" inputmode="decimal" min="0" step="any"
+          <input id="monthlyInput" type="text" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
                  value="" placeholder="0" autocomplete="off" aria-describedby="monthlyNote"
                  class="numeric-input with-prefix" />
         </div>
         <p id="monthlyNote" class="field-note" hidden></p>
+        <button id="suggestMonthly" class="chip chip-suggest num" type="button" data-i18n-attrs="title:suggestedUse" hidden></button>
       </div>
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastAction" class="toast-action" type="button" hidden></button>
+  </div>
 
   <div id="updateBar" class="update-bar" role="alert" hidden>
     <span data-i18n="updateAvailable">A new version is available.</span>

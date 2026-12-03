@@ -22,7 +22,8 @@
     themeBtn: $('themeBtn'), sun: $('iconSun'), moon: $('iconMoon'),
     langBtn: $('langBtn'), langMenu: $('langMenu'),
     copy: $('copyBtn'), share: $('shareBtn'), reset: $('resetBtn'),
-    toast: $('toast'),
+    toast: $('toast'), toastText: $('toastText'), toastAction: $('toastAction'),
+    chips: [...document.querySelectorAll('#monthChips .chip')], suggest: $('suggestMonthly'),
   };
 
   // ---------- Language ----------
@@ -54,11 +55,16 @@
 
   // ---------- Small helpers ----------
   let toastTimer;
-  function toast(message) {
-    el.toast.textContent = message;
+  // `action` = { label, run }: adds a button (e.g. Undo) and keeps the toast up a little longer.
+  function toast(message, action) {
+    el.toastText.textContent = message;
+    el.toastAction.hidden = !action;
+    el.toastAction.onclick = action ? () => { el.toast.classList.remove('show'); action.run(); } : null;
+    if (action) el.toastAction.textContent = action.label;
+    el.toast.classList.toggle('has-action', !!action);
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1800);
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), action ? 5000 : 1800);
   }
 
   function haptic(ms) {
@@ -130,6 +136,22 @@
       monthly: readOptionalAmount(el.monthly, el.monthlyNote),
     };
 
+    el.chips.forEach((chip) => {
+      const n = Number(chip.dataset.months);
+      chip.setAttribute('aria-label', t('monthOther', { n }));
+      chip.setAttribute('aria-pressed', String(months.value === n));
+    });
+
+    // Suggested monthly instalment, offered only while Monthly is empty
+    const suggestion = last.monthly === null
+      ? P.suggestMonthly({ sellingPrice: r.sellingPrice, advance: last.advance || 0, months: months.value, decimals })
+      : null;
+    el.suggest.hidden = suggestion === null;
+    if (suggestion !== null) {
+      el.suggest.dataset.amount = String(suggestion);
+      el.suggest.textContent = t('suggestedMonthly', { amount: fmt.format(suggestion) });
+    }
+
     el.price.textContent = fmt.format(r.sellingPrice);
     el.profit.textContent = fmt.format(r.profit);
     el.markup.textContent = r.markupPct.toFixed(1) + '%';
@@ -153,13 +175,44 @@
   }
 
   // ---------- Events ----------
-  el.cost.addEventListener('input', recalculate);
-  el.rate.addEventListener('input', recalculate);
-  el.advance.addEventListener('input', recalculate);
-  el.monthly.addEventListener('input', recalculate);
+  // The fields are text inputs (number fields reject Kurdish/Arabic digits). Whatever is typed or
+  // pasted is normalised to plain ASCII digits and a single decimal point as you go.
+  function sanitize(input, integer) {
+    const raw = input.value;
+    const clean = P.cleanNumberText(raw, { integer });
+    if (clean === raw) return;
+    const fromEnd = raw.length - (input.selectionStart === null ? raw.length : input.selectionStart);
+    input.value = clean;
+    const pos = Math.max(0, clean.length - fromEnd);
+    try { input.setSelectionRange(pos, pos); } catch (e) { /* not supported */ }
+  }
+
+  [el.cost, el.rate, el.advance, el.monthly].forEach((input) => {
+    input.addEventListener('input', () => { sanitize(input, false); recalculate(); });
+  });
+
+  // Enter closes the on-screen keyboard
+  [el.cost, el.months, el.rate, el.advance, el.monthly].forEach((input) => {
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+  });
 
   el.months.addEventListener('input', () => {
+    sanitize(el.months, true);
     syncSlider(P.parseMonths(el.months.value).value);
+    recalculate();
+  });
+
+  el.chips.forEach((chip) => chip.addEventListener('click', () => {
+    const n = Number(chip.dataset.months);
+    el.months.value = String(n);
+    syncSlider(n);
+    haptic(8);
+    recalculate();
+  }));
+
+  el.suggest.addEventListener('click', () => {
+    el.monthly.value = el.suggest.dataset.amount;
+    haptic(8);
     recalculate();
   });
 
@@ -198,9 +251,21 @@
   }
 
   el.reset.addEventListener('click', () => {
+    const fields = [el.cost, el.months, el.advance, el.monthly];
+    const snapshot = fields.map((f) => f.value);
+    const hadData = snapshot.some((v) => v !== '');
     clearCalculation();
     haptic(15);
     el.cost.focus();
+    if (!hadData) return;
+    toast(t('cleared'), {
+      label: t('undo'),
+      run: () => {
+        fields.forEach((f, i) => { f.value = snapshot[i]; });
+        syncSlider(P.parseMonths(el.months.value).value);
+        recalculate();
+      },
+    });
   });
 
   // ---------- Sidebar ----------

@@ -71,7 +71,8 @@ test('parseCost / parseMonths', () => {
   assert.deepEqual(P.parseCost('abc'), { value: 0, clamped: false });
   assert.deepEqual(P.parseCost('-5'), { value: 0, clamped: false });
   assert.deepEqual(P.parseCost('12.5'), { value: 12.5, clamped: false });
-  assert.deepEqual(P.parseCost('1e12'), { value: P.MAX_COST, clamped: true });
+  assert.deepEqual(P.parseCost('1000000000000'), { value: P.MAX_COST, clamped: true });
+  assert.deepEqual(P.parseCost('1e3'), { value: 13, clamped: false }); // letters are ignored, not exponent notation
   assert.deepEqual(P.parseMonths('7.9'), { value: 7, clamped: false });
   assert.deepEqual(P.parseMonths('99999'), { value: P.MAX_MONTHS, clamped: true });
 });
@@ -89,4 +90,36 @@ test('roundMoney rounds to the currency minor unit', () => {
   assert.equal(P.roundMoney(1.005, 2), 1.01);
   assert.equal(P.roundMoney(999.5, 0), 1000);
   assert.equal(P.roundMoney(0, 2), 0);
+});
+
+test('cleanNumberText accepts Kurdish / Arabic / Persian digits and separators', () => {
+  assert.equal(P.cleanNumberText('١٢٣٫٥'), '123.5');            // Arabic-Indic digits + ٫
+  assert.equal(P.cleanNumberText('۱۲۳.۵'), '123.5');            // Persian digits
+  assert.equal(P.cleanNumberText('1٬250٫75'), '1250.75');       // Arabic thousands mark dropped
+  assert.equal(P.cleanNumberText('1,250.5'), '1250.5');          // commas are grouping
+  assert.equal(P.cleanNumberText(' 12 345 '), '12345');
+  assert.equal(P.cleanNumberText('$12abc.3.4'), '12.34');        // only the first point is kept
+  assert.equal(P.cleanNumberText('٧.٩', { integer: true }), '7'); // integers stop at the point
+  assert.equal(P.cleanNumberText(''), '');
+  assert.equal(P.cleanNumberText(null), '');
+});
+
+test('parsing understands Arabic-Indic digits end to end', () => {
+  assert.deepEqual(P.parseCost('١٢٥٠'), { value: 1250, clamped: false });
+  assert.deepEqual(P.parseCost('٩٫٥'), { value: 9.5, clamped: false });
+  assert.deepEqual(P.parseMonths('١٢'), { value: 12, clamped: false });
+  assert.equal(P.parseRate('٣٫٢').value, 3.2);
+  assert.deepEqual(P.parseCost('-٥'), { value: 0, clamped: false });
+  assert.deepEqual(P.parseCost('.'), { value: 0, clamped: false });
+  assert.equal(P.parseRate('-1').value, P.DEFAULT_RATE_PCT);
+});
+
+test('suggestMonthly splits the balance over the months', () => {
+  assert.equal(P.suggestMonthly({ sellingPrice: 1130, advance: 200, months: 5 }), 186);
+  assert.equal(P.suggestMonthly({ sellingPrice: 1000, advance: 0, months: 3 }), 333.33);
+  assert.equal(P.suggestMonthly({ sellingPrice: 1000, months: 3, decimals: 0 }), 333);
+  assert.equal(P.suggestMonthly({ sellingPrice: 1000, advance: 0, months: 0 }), null);
+  assert.equal(P.suggestMonthly({ sellingPrice: 0, advance: 0, months: 6 }), null);
+  assert.equal(P.suggestMonthly({ sellingPrice: 500, advance: 500, months: 6 }), null);
+  assert.equal(P.suggestMonthly({ sellingPrice: 500, advance: 900, months: 6 }), null);
 });

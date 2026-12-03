@@ -24,6 +24,32 @@
   }
 
   /**
+   * Turn what a person typed into plain ASCII number text ("1234.5").
+   * Understands Arabic-Indic (٠١٢…) and Persian (۰۱۲…) digits, the Arabic decimal
+   * separator (٫) and treats commas / spaces / Arabic thousands marks (٬) as grouping to drop.
+   * Anything else is removed, and only the first decimal point is kept.
+   * With `integer: true` everything from the decimal point on is cut off.
+   */
+  function cleanNumberText(raw, opts) {
+    const integer = !!(opts && opts.integer);
+    let out = '';
+    let seenPoint = false;
+    for (const ch of String(raw === undefined || raw === null ? '' : raw)) {
+      const code = ch.charCodeAt(0);
+      let c = null;
+      if (ch >= '0' && ch <= '9') c = ch;
+      else if (code >= 0x0660 && code <= 0x0669) c = String(code - 0x0660); // Arabic-Indic
+      else if (code >= 0x06f0 && code <= 0x06f9) c = String(code - 0x06f0); // Persian / Eastern
+      else if (ch === '.' || ch === '\u066b') {                              // . or ٫
+        if (integer) break;
+        if (!seenPoint) { seenPoint = true; c = '.'; }
+      }
+      if (c !== null) out += c;
+    }
+    return out;
+  }
+
+  /**
    * Parse raw input text. Blank / invalid / negative → 0.
    * Values above `max` are clamped and reported via `clamped`.
    * @returns {{ value: number, clamped: boolean }}
@@ -32,8 +58,10 @@
     const o = opts || {};
     const max = o.max === undefined ? Infinity : o.max;
     const text = String(raw === undefined || raw === null ? '' : raw).trim();
-    if (text === '') return { value: 0, clamped: false };
-    let n = Number(text);
+    if (text === '' || text.charAt(0) === '-') return { value: 0, clamped: false };
+    const cleaned = cleanNumberText(text, { integer: o.integer });
+    if (cleaned === '' || cleaned === '.') return { value: 0, clamped: false };
+    let n = Number(cleaned);
     if (!Number.isFinite(n) || n < 0) return { value: 0, clamped: false };
     if (o.integer) n = Math.floor(n);
     if (n > max) return { value: max, clamped: true };
@@ -46,8 +74,10 @@
   /** Blank or invalid → default rate. Result is clamped to 0…MAX_RATE_PCT. */
   function parseRate(raw) {
     const text = String(raw === undefined || raw === null ? '' : raw).trim();
-    if (text === '') return { value: DEFAULT_RATE_PCT, clamped: false };
-    const n = Number(text);
+    if (text === '' || text.charAt(0) === '-') return { value: DEFAULT_RATE_PCT, clamped: false };
+    const cleaned = cleanNumberText(text);
+    if (cleaned === '' || cleaned === '.') return { value: DEFAULT_RATE_PCT, clamped: false };
+    const n = Number(cleaned);
     if (!Number.isFinite(n) || n < 0) return { value: DEFAULT_RATE_PCT, clamped: false };
     if (n > MAX_RATE_PCT) return { value: MAX_RATE_PCT, clamped: true };
     return { value: n, clamped: false };
@@ -57,6 +87,18 @@
   function roundMoney(value, decimals) {
     const scale = Math.pow(10, decimals === undefined ? 2 : decimals);
     return roundHalfUp(value * scale) / scale;
+  }
+
+  /**
+   * A suggested monthly instalment: (selling price − advance) ÷ months, rounded to the minor unit.
+   * Returns null when there is nothing sensible to suggest (no months, no price, advance covers it all).
+   */
+  function suggestMonthly(input) {
+    const months = Math.floor(input.months || 0);
+    const selling = input.sellingPrice || 0;
+    const advance = Math.max(0, input.advance || 0);
+    if (months <= 0 || selling <= 0 || advance >= selling) return null;
+    return roundMoney((selling - advance) / months, input.decimals);
   }
 
   /**
@@ -89,6 +131,6 @@
 
   return {
     DEFAULT_RATE_PCT, MAX_COST, MAX_MONTHS, MAX_RATE_PCT,
-    roundHalfUp, roundMoney, parseNumber, parseCost, parseMonths, parseRate, calculate,
+    roundHalfUp, roundMoney, cleanNumberText, parseNumber, suggestMonthly, parseCost, parseMonths, parseRate, calculate,
   };
 });
